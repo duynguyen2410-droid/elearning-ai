@@ -216,36 +216,56 @@ class GeminiService
             $content = $item['noi_dung_cau_hoi'] ?? $item['cau_hoi'] ?? $item['question'] ?? $item['noi_dung'] ?? null;
             $options = $item['phuong_an'] ?? $item['dap_an'] ?? $item['options'] ?? $item['choices'] ?? null;
 
-            if (!$content || !is_array($options) || count($options) < 2) {
+            // Yêu cầu bắt buộc: Phải có đủ 4 phương án A, B, C, D
+            if (!$content || !is_array($options) || count($options) < 4) {
                 continue;
             }
 
             $normalizedOptions = [];
-            $hasCorrect = false;
+            $correctCount = 0;
 
-            foreach (array_values($options) as $optIdx => $opt) {
+            foreach (array_values(array_slice($options, 0, 4)) as $optIdx => $opt) {
+                $kyTu = $kyTuDefault[$optIdx] ?? chr(65 + $optIdx);
+                $text = '';
+                $isCorrect = false;
+
                 if (is_string($opt)) {
-                    $isCorrect = ($optIdx === 0) ? 1 : 0;
-                    $normalizedOptions[] = [
-                        'ky_tu'    => $kyTuDefault[$optIdx] ?? chr(65 + $optIdx),
-                        'noi_dung' => trim($opt),
-                        'dung'     => $isCorrect,
-                    ];
-                    if ($isCorrect) $hasCorrect = true;
+                    $text = trim($opt);
+                    $isCorrect = ($optIdx === 0);
                 } elseif (is_array($opt)) {
-                    $isCorrect = (!empty($opt['dung']) || !empty($opt['is_correct']) || !empty($opt['correct'])) ? 1 : 0;
-                    $normalizedOptions[] = [
-                        'ky_tu'    => $opt['ky_tu'] ?? $opt['key'] ?? ($kyTuDefault[$optIdx] ?? chr(65 + $optIdx)),
-                        'noi_dung' => trim($opt['noi_dung'] ?? $opt['text'] ?? $opt['content'] ?? ''),
-                        'dung'     => $isCorrect,
-                    ];
-                    if ($isCorrect) $hasCorrect = true;
+                    $text = trim($opt['noi_dung'] ?? $opt['text'] ?? $opt['content'] ?? '');
+                    $isCorrect = (!empty($opt['dung']) || !empty($opt['is_correct']) || !empty($opt['correct']));
                 }
+
+                if (empty($text)) {
+                    continue 2; // Bỏ qua câu hỏi nếu có phương án rỗng
+                }
+
+                // Giới hạn độ dài phương án tối đa 500 ký tự
+                $text = mb_substr($text, 0, 500);
+
+                if ($isCorrect && $correctCount === 0) {
+                    $dungFlag = 1;
+                    $correctCount++;
+                } else {
+                    $dungFlag = 0;
+                }
+
+                $normalizedOptions[] = [
+                    'ky_tu'    => $kyTu,
+                    'noi_dung' => $text,
+                    'dung'     => $dungFlag,
+                ];
             }
 
-            // Đảm bảo có ít nhất 1 đáp án đúng
-            if (!$hasCorrect && !empty($normalizedOptions)) {
+            // Nếu không có đáp án đúng nào, mặc định phương án A là đúng
+            if ($correctCount === 0 && count($normalizedOptions) === 4) {
                 $normalizedOptions[0]['dung'] = 1;
+            }
+
+            // Đảm bảo đủ đúng 4 phương án
+            if (count($normalizedOptions) !== 4) {
+                continue;
             }
 
             $mucDoKho = $item['muc_do_kho'] ?? 'trung_binh';
@@ -253,9 +273,11 @@ class GeminiService
                 $mucDoKho = 'trung_binh';
             }
 
+            $giaiThich = trim($item['giai_thich'] ?? $item['explanation'] ?? 'Đáp án chính xác theo nội dung bài học.');
+
             $normalized[] = [
-                'noi_dung_cau_hoi' => trim($content),
-                'giai_thich'       => trim($item['giai_thich'] ?? $item['explanation'] ?? 'Đáp án chính xác theo nội dung bài học.'),
+                'noi_dung_cau_hoi' => mb_substr(trim($content), 0, 1000),
+                'giai_thich'       => mb_substr($giaiThich, 0, 1000),
                 'muc_do_kho'       => $mucDoKho,
                 'phuong_an'        => $normalizedOptions,
             ];
@@ -306,5 +328,31 @@ class GeminiService
         ]);
 
         return $result ? $result['text'] : null;
+    }
+
+    /**
+     * Render Markdown an toàn sang HTML qua League\CommonMark
+     * Tự động loại bỏ toàn bộ thẻ HTML nguy hiểm và chặn unsafe links (javascript:, data:...)
+     *
+     * @param string|null $markdown
+     * @return string
+     */
+    public static function renderSafeMarkdown(?string $markdown): string
+    {
+        if (empty($markdown)) {
+            return '';
+        }
+
+        try {
+            $converter = new \League\CommonMark\CommonMarkConverter([
+                'html_input'         => 'strip',
+                'allow_unsafe_links' => false,
+            ]);
+
+            return (string) $converter->convertToHtml($markdown);
+        } catch (\Throwable $e) {
+            Log::warning('Lỗi render Markdown bằng CommonMark: ' . $e->getMessage());
+            return nl2br(e($markdown));
+        }
     }
 }

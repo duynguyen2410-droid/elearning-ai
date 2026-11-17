@@ -9,6 +9,7 @@ use App\Models\GhiDanhKhoaHoc;
 use App\Models\User;
 use App\Traits\KiemTraTruyCapKhoaHoc;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
 class HocVienController extends Controller
@@ -194,40 +195,43 @@ class HocVienController extends Controller
                 ->with('error', 'Khóa học này hiện đang đóng đăng ký.');
         }
 
-        $ghiDanh = GhiDanhKhoaHoc::where('id_hoc_vien', $user->id_nguoi_dung)
-            ->where('id_khoa_hoc', $khoaHoc->id_khoa_hoc)
-            ->first();
+        return DB::transaction(function () use ($user, $khoaHoc) {
+            $ghiDanh = GhiDanhKhoaHoc::where('id_hoc_vien', $user->id_nguoi_dung)
+                ->where('id_khoa_hoc', $khoaHoc->id_khoa_hoc)
+                ->lockForUpdate()
+                ->first();
 
-        if ($ghiDanh) {
-            if ((int)$ghiDanh->trang_thai_duyet === 1) {
+            if ($ghiDanh) {
+                if ((int)$ghiDanh->trang_thai_duyet === 1) {
+                    return redirect()->route('hoc_vien.tong_quan')
+                        ->with('info', 'Bạn đã được phê duyệt tham gia khóa học này từ trước.');
+                }
+                if ((int)$ghiDanh->trang_thai_duyet === 0) {
+                    return redirect()->route('hoc_vien.tong_quan')
+                        ->with('warning', 'Yêu cầu đăng ký của bạn đang chờ giảng viên xét duyệt.');
+                }
+                // Bị từ chối (trang_thai_duyet == 2): Cho phép gửi lại yêu cầu
+                $ghiDanh->trang_thai_duyet = 0;
+                $ghiDanh->ngay_ghi_danh = Carbon::now();
+                $ghiDanh->save();
+
                 return redirect()->route('hoc_vien.tong_quan')
-                    ->with('info', 'Bạn đã được phê duyệt tham gia khóa học này từ trước.');
+                    ->with('success', 'Đã gửi lại yêu cầu đăng ký khóa học "' . ($khoaHoc->tieu_de_khoa_hoc ?? $khoaHoc->ten_khoa_hoc) . '"! Vui lòng chờ giảng viên xét duyệt.');
             }
-            if ((int)$ghiDanh->trang_thai_duyet === 0) {
-                return redirect()->route('hoc_vien.tong_quan')
-                    ->with('warning', 'Yêu cầu đăng ký của bạn đang chờ giảng viên xét duyệt.');
-            }
-            // Bị từ chối (trang_thai_duyet == 2): Cho phép gửi lại yêu cầu
-            $ghiDanh->trang_thai_duyet = 0;
-            $ghiDanh->ngay_ghi_danh = Carbon::now();
-            $ghiDanh->save();
+
+            // Tạo mới yêu cầu đăng ký
+            GhiDanhKhoaHoc::create([
+                'id_hoc_vien' => $user->id_nguoi_dung,
+                'id_khoa_hoc' => $khoaHoc->id_khoa_hoc,
+                'trang_thai_duyet' => 0,
+                'phan_tram_hoan_thanh' => 0,
+                'trang_thai_khoa_hoc' => 'dang_hoc',
+                'ngay_ghi_danh' => Carbon::now(),
+            ]);
 
             return redirect()->route('hoc_vien.tong_quan')
-                ->with('success', 'Đã gửi lại yêu cầu đăng ký khóa học "' . ($khoaHoc->tieu_de_khoa_hoc ?? $khoaHoc->ten_khoa_hoc) . '"! Vui lòng chờ giảng viên xét duyệt.');
-        }
-
-        // Tạo mới yêu cầu đăng ký
-        GhiDanhKhoaHoc::create([
-            'id_hoc_vien' => $user->id_nguoi_dung,
-            'id_khoa_hoc' => $khoaHoc->id_khoa_hoc,
-            'trang_thai_duyet' => 0,
-            'phan_tram_hoan_thanh' => 0,
-            'trang_thai_khoa_hoc' => 'dang_hoc',
-            'ngay_ghi_danh' => Carbon::now(),
-        ]);
-
-        return redirect()->route('hoc_vien.tong_quan')
-            ->with('success', 'Đã gửi yêu cầu đăng ký khóa học "' . ($khoaHoc->tieu_de_khoa_hoc ?? $khoaHoc->ten_khoa_hoc) . '" thành công! Vui lòng chờ giảng viên phê duyệt.');
+                ->with('success', 'Đã gửi yêu cầu đăng ký khóa học "' . ($khoaHoc->tieu_de_khoa_hoc ?? $khoaHoc->ten_khoa_hoc) . '" thành công! Vui lòng chờ giảng viên phê duyệt.');
+        });
     }
 }
 

@@ -249,51 +249,75 @@ class AiTaoDeThiController extends Controller
             $questionsData = array_slice($filtered, 0, $soLuong);
         }
 
-        // 6. Lưu ĐỀ THI MỚI vào database với id_nguoi_tao và id_chi_tiet_bai_hoc
-        $lanTaoThu = $isHocVien
-            ? ($soLanDaTao + 1)
-            : (DeThiTracNghiem::where('id_chi_tiet_bai_hoc', $baiHoc->id_bai_hoc)->count() + 1);
+        // 6. Lưu ĐỀ THI MỚI vào database bên trong transaction (kiểm tra nguyên tử giới hạn 3 lần nếu là học viên)
+        $deThi = DB::transaction(function () use ($isHocVien, $baiHocId, $user, $baiHoc, $soLuong, $questionsData) {
+            if ($isHocVien) {
+                $count = DeThiTracNghiem::where(function ($q) use ($baiHocId) {
+                        $q->where('id_chi_tiet_bai_hoc', $baiHocId)
+                          ->orWhere('id_bai_hoc', $baiHocId);
+                    })
+                    ->where('id_nguoi_tao', $user->id_nguoi_dung)
+                    ->lockForUpdate()
+                    ->count();
 
-        $tieuDeDeThi = 'Đề thi AI: ' . $baiHoc->tieu_de_bai_hoc . ($isHocVien ? " (Lần {$lanTaoThu})" : " (#{$lanTaoThu})");
+                if ($count >= 3) {
+                    return null;
+                }
+                $lanTaoThu = $count + 1;
+            } else {
+                $lanTaoThu = DeThiTracNghiem::where(function ($q) use ($baiHocId) {
+                        $q->where('id_chi_tiet_bai_hoc', $baiHocId)
+                          ->orWhere('id_bai_hoc', $baiHocId);
+                    })->count() + 1;
+            }
 
-        $deThi = DeThiTracNghiem::create([
-            'id_bai_hoc'              => $baiHoc->id_bai_hoc,
-            'id_chi_tiet_bai_hoc'     => $baiHoc->id_bai_hoc,
-            'id_nguoi_tao'            => $user->id_nguoi_dung,
-            'tieu_de_de_thi'          => $tieuDeDeThi,
-            'mo_ta_yeu_cau'           => "Đề thi tự động gồm {$soLuong} câu hỏi do Trợ lý AI Gemini tạo theo yêu cầu.",
-            'thoi_luong_lam_bai_phut' => max(5, $soLuong * 2),
-            'diem_so_toi_da'          => 10,
-            'diem_so_qua_mon'         => 5,
-            'so_lan_lam_lai_toi_da'   => 5,
-            'cho_phep_xem_loi_giai'   => 1,
-            'trang_thai_mo_de'        => 1,
-        ]);
+            $tieuDeDeThi = 'Đề thi AI: ' . $baiHoc->tieu_de_bai_hoc . ($isHocVien ? " (Lần {$lanTaoThu})" : " (#{$lanTaoThu})");
 
-        // 7. Lưu từng câu hỏi và phương án lựa chọn
-        $diemMoiCau = round(10 / max(1, count($questionsData)), 2);
-        foreach ($questionsData as $idx => $qData) {
-            $noiDung = $qData['noi_dung_cau_hoi'] ?? ($qData['cau_hoi'] ?? ($qData['question'] ?? ('Câu hỏi trắc nghiệm số ' . ($idx + 1))));
-            $cauHoi = CauHoiKiemTra::create([
-                'id_de_thi'                  => $deThi->id_de_thi,
-                'noi_dung_cau_hoi'           => '[AI Tạo] ' . $noiDung,
-                'giai_thich_chi_tiet_dap_an' => $qData['giai_thich'] ?? 'Không có giải thích chi tiết',
-                'nguon_goc_cau_hoi'          => 'ai_sinh',
-                'trang_thai_kiem_duyet'      => 1,
-                'muc_do_kho'                 => $qData['muc_do_kho'] ?? 'trung_binh',
-                'diem_so_cau_hoi'            => $diemMoiCau,
-                'thu_tu_hien_thi'            => $idx + 1,
+            $deThi = DeThiTracNghiem::create([
+                'id_bai_hoc'              => $baiHoc->id_bai_hoc,
+                'id_chi_tiet_bai_hoc'     => $baiHoc->id_bai_hoc,
+                'id_nguoi_tao'            => $user->id_nguoi_dung,
+                'tieu_de_de_thi'          => $tieuDeDeThi,
+                'mo_ta_yeu_cau'           => "Đề thi tự động gồm {$soLuong} câu hỏi do Trợ lý AI Gemini tạo theo yêu cầu.",
+                'thoi_luong_lam_bai_phut' => max(5, $soLuong * 2),
+                'diem_so_toi_da'          => 10,
+                'diem_so_qua_mon'         => 5,
+                'so_lan_lam_lai_toi_da'   => 5,
+                'cho_phep_xem_loi_giai'   => 1,
+                'trang_thai_mo_de'        => 1,
             ]);
 
-            $danhSachPa = $qData['phuong_an'] ?? [];
-            foreach ($danhSachPa as $pa) {
-                PhuongAnLuaChon::create([
-                    'id_cau_hoi'          => $cauHoi->id_cau_hoi,
-                    'ky_tu_phuong_an'     => $pa['ky_tu'] ?? 'A',
-                    'noi_dung_phuong_an'  => $pa['noi_dung'] ?? '',
-                    'la_dap_an_chinh_xac' => !empty($pa['dung']) ? 1 : 0,
+            // 7. Lưu từng câu hỏi và phương án lựa chọn
+            $diemMoiCau = round(10 / max(1, count($questionsData)), 2);
+            foreach ($questionsData as $idx => $qData) {
+                $noiDung = $qData['noi_dung_cau_hoi'] ?? ($qData['cau_hoi'] ?? ($qData['question'] ?? ('Câu hỏi trắc nghiệm số ' . ($idx + 1))));
+                $cauHoi = CauHoiKiemTra::create([
+                    'id_de_thi'                  => $deThi->id_de_thi,
+                    'noi_dung_cau_hoi'           => '[AI Tạo] ' . $noiDung,
+                    'giai_thich_chi_tiet_dap_an' => $qData['giai_thich'] ?? 'Không có giải thích chi tiết',
+                    'nguon_goc_cau_hoi'          => 'ai_sinh',
+                    'trang_thai_kiem_duyet'      => 1,
+                    'muc_do_kho'                 => $qData['muc_do_kho'] ?? 'trung_binh',
+                    'diem_so_cau_hoi'            => $diemMoiCau,
+                    'thu_tu_hien_thi'            => $idx + 1,
                 ]);
+
+                $danhSachPa = $qData['phuong_an'] ?? [];
+                foreach ($danhSachPa as $pa) {
+                    PhuongAnLuaChon::create([
+                        'id_cau_hoi'          => $cauHoi->id_cau_hoi,
+                        'ky_tu_phuong_an'     => $pa['ky_tu'] ?? 'A',
+                        'noi_dung_phuong_an'  => $pa['noi_dung'] ?? '',
+                        'la_dap_an_chinh_xac' => !empty($pa['dung']) ? 1 : 0,
+                    ]);
+                }
             }
+
+            return $deThi;
+        });
+
+        if (!$deThi) {
+            return back()->with('error', 'Bạn đã dùng hết giới hạn 3 lần phát sinh đề thi AI cho bài học này!');
         }
 
         // 8. Tự động chuyển hướng học viên đến trang làm bài thi của đề vừa tạo

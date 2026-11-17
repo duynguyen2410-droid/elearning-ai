@@ -22,6 +22,29 @@ class LuotLamBaiThi extends Model
         'ket_qua_xep_loai',
     ];
 
+    /**
+     * Kiểm tra lượt thi này đã được nộp bài chính thức chưa
+     */
+    public function getDaNopBaiAttribute(): bool
+    {
+        return !empty($this->thoi_diem_nop_bai)
+            && $this->thoi_diem_nop_bai !== '0000-00-00 00:00:00'
+            && !in_array($this->ket_qua_xep_loai, ['chua_xong', 'Chua_nop']);
+    }
+
+    /**
+     * Lấy Carbon instance của thời điểm bắt đầu làm bài
+     */
+    public function getThoiDiemBatDauCarbonAttribute()
+    {
+        if (empty($this->thoi_diem_bat_dau_lam) || $this->thoi_diem_bat_dau_lam === '0000-00-00 00:00:00') {
+            return null;
+        }
+        return $this->thoi_diem_bat_dau_lam instanceof \Carbon\Carbon
+            ? $this->thoi_diem_bat_dau_lam
+            : \Carbon\Carbon::parse($this->thoi_diem_bat_dau_lam);
+    }
+
     // Thuộc về một đề thi
     public function deThi()
     {

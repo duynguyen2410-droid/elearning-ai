@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
 use App\Models\ChiTietBaiHoc;
 use App\Models\DeThiTracNghiem;
 use App\Models\CauHoiKiemTra;
@@ -324,94 +325,143 @@ class AiTaoDeThiController extends Controller
         }
 
         $deThiId = $deThiId ?? $request->input('id_de_thi') ?? $request->input('de_thi_id');
-        $deThi = DeThiTracNghiem::with('baiHoc.chuongMuc.khoaHoc')->findOrFail($deThiId);
+        $deThi = DeThiTracNghiem::with(['baiHoc.chuongMuc.khoaHoc', 'danhSachCauHoi.danhSachPhuongAn'])->findOrFail($deThiId);
 
-        // Kiểm tra quyền nộp bài thi
+        // 1. Kiểm tra quyền nộp bài thi
         if (!$this->kiemTraQuyenDeThi($user, $deThi)) {
             return redirect()->route('hoc_vien.tong_quan')
                 ->with('error', 'Bạn không có quyền nộp bài cho đề thi này.');
         }
 
+        $idLuotLamBai = $request->input('id_luot_lam_bai');
         $dapAnNguoiDung = $request->input('dap_an') ?? $request->input('cau_hoi', []);
-        $tongSoCau = count($dapAnNguoiDung);
 
-        if ($tongSoCau === 0) {
-            return back()->with('error', 'Bạn chưa chọn đáp án nào.');
-        }
-
-        $soCauDung = 0;
-        $chiTietKetQua = [];
-
-        foreach ($dapAnNguoiDung as $idCauHoi => $idPhuongAnChon) {
-            $cauHoi = CauHoiKiemTra::with('danhSachPhuongAn')->find($idCauHoi);
-            
-            if (!$cauHoi) continue;
-
-            $danhSach = $cauHoi->danhSachPhuongAn;
-
-            // Tìm phương án đúng theo cột la_dap_an_chinh_xac
-            $phuongAnDung = $danhSach->firstWhere('la_dap_an_chinh_xac', 1);
-            $phuongAnChon = $danhSach->firstWhere('id_phuong_an', $idPhuongAnChon);
-
-            // So khớp ID
-            $laDung = false;
-            if ($phuongAnDung && $phuongAnChon) {
-                $laDung = ((int)$phuongAnDung->id_phuong_an === (int)$idPhuongAnChon);
+        // 2. Chống Race Condition bằng Transaction + lockForUpdate
+        return DB::transaction(function () use ($user, $deThi, $idLuotLamBai, $dapAnNguoiDung) {
+            $luotLamBai = null;
+            if ($idLuotLamBai) {
+                $luotLamBai = LuotLamBaiThi::where('id_luot_lam_bai', $idLuotLamBai)
+                    ->where('id_hoc_vien', $user->id_nguoi_dung)
+                    ->lockForUpdate()
+                    ->first();
             }
 
-            if ($laDung) {
-                $soCauDung++;
+            if (!$luotLamBai) {
+                $luotLamBai = LuotLamBaiThi::where('id_de_thi', $deThi->id_de_thi)
+                    ->where('id_hoc_vien', $user->id_nguoi_dung)
+                    ->where(function ($q) {
+                        $q->whereNull('thoi_diem_nop_bai')
+                          ->orWhere('thoi_diem_nop_bai', '0000-00-00 00:00:00')
+                          ->orWhereIn('ket_qua_xep_loai', ['chua_xong', 'Chua_nop']);
+                    })
+                    ->lockForUpdate()
+                    ->first();
             }
 
-            $chiTietKetQua[] = [
-                'id_cau_hoi'     => $idCauHoi,
-                'id_phuong_an'   => $idPhuongAnChon,
-                'cau_hoi'        => $cauHoi->noi_dung_cau_hoi,
-                'giai_thich'     => $cauHoi->giai_thich_chi_tiet_dap_an,
-                'nguon_goc'      => $cauHoi->nguon_goc_cau_hoi ?? $cauHoi->nguon_tao,
-                'phuong_an_chon' => $phuongAnChon,
-                'phuong_an_dung' => $phuongAnDung,
-                'ket_qua'        => $laDung,
-            ];
-        }
+            // Nếu lượt thi này đã nộp trước đó (phòng chống nộp lặp / click đúp)
+            if ($luotLamBai && $luotLamBai->da_nop_bai) {
+                return redirect()->route('dethi.ketqua', $luotLamBai->id_luot_lam_bai)
+                    ->with('info', 'Bài thi này đã được nộp từ trước.');
+            }
 
-        $diemSo = $tongSoCau > 0 ? round(($soCauDung / $tongSoCau) * 10, 1) : 0;
-        $xepLoai = $diemSo >= 5.0 ? 'Dat' : 'Khong_dat';
+            // 3. Kiểm tra hạn giờ ở server (+ 15 giây dung sai mạng)
+            $batDau = $luotLamBai?->thoi_diem_bat_dau_carbon;
+            if ($batDau) {
+                $thoiLuongChoPhep = (($deThi->thoi_luong_lam_bai_phut ?: 15) * 60) + 15;
+                $thoiGianLamThucTe = Carbon::now()->diffInSeconds($batDau);
 
-        // Lấy ID học viên đang đăng nhập
-        $idHocVien = $user->id_nguoi_dung;
+                if ($thoiGianLamThucTe > $thoiLuongChoPhep) {
+                    return redirect()->route('hoc_vien.tong_quan')
+                        ->with('error', 'Bài thi đã quá thời gian quy định cho phép (vượt quá 15 giây dung sai mạng).');
+                }
+            }
 
-        // Tính lần thi thứ mấy của học viên đối với đề này
-        $lanThi = LuotLamBaiThi::where('id_de_thi', $deThiId)
-            ->where('id_hoc_vien', $idHocVien)
-            ->count() + 1;
+            // 4. Chấm điểm 100% ở Server & Phòng chống gian lận
+            // Tổng số câu BẮT BUỘC phải lấy từ số câu hỏi thực tế của đề thi
+            $tatCaCauHoi = $deThi->danhSachCauHoi;
+            $tongSoCau = $tatCaCauHoi->count();
 
-        // 1. Lưu thông tin lượt làm bài
-        $luotLamBai = LuotLamBaiThi::create([
-            'id_de_thi'             => $deThiId,
-            'id_hoc_vien'           => $idHocVien,
-            'lan_thi_thu'           => $lanThi,
-            'thoi_diem_bat_dau_lam' => Carbon::now()->subMinutes(5), // Ước lượng thời điểm bắt đầu
-            'thoi_diem_nop_bai'     => Carbon::now(),
-            'tong_so_cau_hoi'       => $tongSoCau,
-            'so_cau_tra_loi_dung'   => $soCauDung,
-            'tong_diem_dat_duoc'    => $diemSo,
-            'ket_qua_xep_loai'      => $xepLoai,
-        ]);
+            $soCauDung = 0;
+            $chiTietKetQua = [];
 
-        // 2. Lưu chi tiết từng câu trả lời vào bảng chi_tiet_cau_tra_loi
-        foreach ($chiTietKetQua as $item) {
-            ChiTietCauTraLoi::create([
-                'id_luot_lam_bai'      => $luotLamBai->id_luot_lam_bai,
-                'id_cau_hoi'           => $item['id_cau_hoi'],
-                'id_phuong_an_da_chon' => $item['id_phuong_an'],
-                'danh_gia_dung_sai'    => $item['ket_qua'] ? 1 : 0,
-            ]);
-        }
+            foreach ($tatCaCauHoi as $cauHoi) {
+                $idCauHoi = $cauHoi->id_cau_hoi;
+                $idPhuongAnChon = $dapAnNguoiDung[$idCauHoi] ?? null;
 
-        $deThi = DeThiTracNghiem::with('baiHoc.chuongMuc.khoaHoc')->find($deThiId);
+                $danhSach = $cauHoi->danhSachPhuongAn;
+                $phuongAnDung = $danhSach->firstWhere('la_dap_an_chinh_xac', 1);
 
-        return view('hoc_vien.ket_qua_thi', compact('diemSo', 'soCauDung', 'tongSoCau', 'chiTietKetQua', 'deThi', 'luotLamBai'));
+                // Kiểm tra phương án chọn có thực sự thuộc câu hỏi này không
+                $phuongAnChon = $idPhuongAnChon ? $danhSach->firstWhere('id_phuong_an', $idPhuongAnChon) : null;
+
+                $laDung = false;
+                if ($phuongAnDung && $phuongAnChon) {
+                    $laDung = ((int)$phuongAnDung->id_phuong_an === (int)$phuongAnChon->id_phuong_an);
+                }
+
+                if ($laDung) {
+                    $soCauDung++;
+                }
+
+                $chiTietKetQua[] = [
+                    'id_cau_hoi'     => $idCauHoi,
+                    'id_phuong_an'   => $phuongAnChon?->id_phuong_an,
+                    'cau_hoi'        => $cauHoi->noi_dung_cau_hoi,
+                    'giai_thich'     => $cauHoi->giai_thich_chi_tiet_dap_an,
+                    'nguon_goc'      => $cauHoi->nguon_goc_cau_hoi ?? $cauHoi->nguon_tao,
+                    'phuong_an_chon' => $phuongAnChon,
+                    'phuong_an_dung' => $phuongAnDung,
+                    'ket_qua'        => $laDung,
+                ];
+            }
+
+            $diemSo = $tongSoCau > 0 ? round(($soCauDung / $tongSoCau) * 10, 1) : 0;
+            $diemQuaMon = (float)($deThi->diem_so_qua_mon ?: 5.0);
+            $xepLoai = $diemSo >= $diemQuaMon ? 'Dat' : 'Khong_dat';
+
+            // 5. Cập nhật hoặc tạo mới lượt làm bài
+            if ($luotLamBai) {
+                $luotLamBai->update([
+                    'thoi_diem_nop_bai'   => Carbon::now(),
+                    'tong_so_cau_hoi'     => $tongSoCau,
+                    'so_cau_tra_loi_dung' => $soCauDung,
+                    'tong_diem_dat_duoc'  => $diemSo,
+                    'ket_qua_xep_loai'    => $xepLoai,
+                ]);
+            } else {
+                $lanThi = LuotLamBaiThi::where('id_de_thi', $deThi->id_de_thi)
+                    ->where('id_hoc_vien', $user->id_nguoi_dung)
+                    ->count() + 1;
+
+                $luotLamBai = LuotLamBaiThi::create([
+                    'id_de_thi'             => $deThi->id_de_thi,
+                    'id_hoc_vien'           => $user->id_nguoi_dung,
+                    'lan_thi_thu'           => $lanThi,
+                    'thoi_diem_bat_dau_lam' => Carbon::now()->subMinutes(5),
+                    'thoi_diem_nop_bai'     => Carbon::now(),
+                    'tong_so_cau_hoi'       => $tongSoCau,
+                    'so_cau_tra_loi_dung'   => $soCauDung,
+                    'tong_diem_dat_duoc'    => $diemSo,
+                    'ket_qua_xep_loai'      => $xepLoai,
+                ]);
+            }
+
+            // 6. Lưu chi tiết câu trả lời an toàn (chống trùng lặp)
+            foreach ($chiTietKetQua as $item) {
+                ChiTietCauTraLoi::updateOrCreate(
+                    [
+                        'id_luot_lam_bai' => $luotLamBai->id_luot_lam_bai,
+                        'id_cau_hoi'      => $item['id_cau_hoi'],
+                    ],
+                    [
+                        'id_phuong_an_da_chon' => $item['id_phuong_an'],
+                        'danh_gia_dung_sai'    => $item['ket_qua'] ? 1 : 0,
+                    ]
+                );
+            }
+
+            return view('hoc_vien.ket_qua_thi', compact('diemSo', 'soCauDung', 'tongSoCau', 'chiTietKetQua', 'deThi', 'luotLamBai'));
+        });
     }
 
     /**

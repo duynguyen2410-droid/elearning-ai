@@ -74,7 +74,9 @@ class QuanTriController extends Controller
         $danhSachDeThi = $tatCaDeThi;
 
         $tongSoCauHoi = CauHoiKiemTra::count();
-        $tongSoLuotThi = LuotLamBaiThi::count();
+        $tongSoLuotThi = LuotLamBaiThi::whereHas('hocVien', function ($q) {
+            $q->where('id_phan_quyen', 3);
+        })->count();
 
         // 5. Dữ liệu Tab Quản lý Tài khoản
         $danhSachTaiKhoan = User::with('phanQuyen')

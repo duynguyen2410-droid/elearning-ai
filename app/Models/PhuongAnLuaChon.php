@@ -20,6 +20,13 @@ class PhuongAnLuaChon extends Model
         'la_dap_an_chinh_xac', // 1: đúng, 0: sai
     ];
 
+    /**
+     * Thuộc tính bị ẩn để chống rò rỉ đáp án đúng về phía client
+     */
+    protected $hidden = [
+        'la_dap_an_chinh_xac',
+    ];
+
     // Thuộc về một câu hỏi
     public function cauHoi()
     {

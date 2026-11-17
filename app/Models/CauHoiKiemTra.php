@@ -24,6 +24,13 @@ class CauHoiKiemTra extends Model
         'thu_tu_hien_thi',
     ];
 
+    /**
+     * Ẩn giải thích chi tiết đáp án để chống lộ lời giải trước khi nộp bài
+     */
+    protected $hidden = [
+        'giai_thich_chi_tiet_dap_an',
+    ];
+
     // Thuộc về một đề thi
     public function deThi()
     {

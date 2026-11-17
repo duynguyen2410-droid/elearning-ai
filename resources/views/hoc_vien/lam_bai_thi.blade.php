@@ -1016,7 +1016,7 @@
                 @endif
                 <div class="timer-badge normal" id="timerBadge">
                     <i class="fas fa-clock"></i>
-                    <span id="timerDisplay">{{ sprintf('%02d', $deThi->thoi_gian_lam_bai ?? 15) }}:00</span>
+                    <span id="timerDisplay">{{ sprintf('%02d:%02d', floor(($thoiGianConLai ?? (($deThi->thoi_luong_lam_bai_phut ?? 15) * 60)) / 60), ($thoiGianConLai ?? (($deThi->thoi_luong_lam_bai_phut ?? 15) * 60)) % 60) }}</span>
                 </div>
             </div>
         </div>
@@ -1097,6 +1097,7 @@
         <div class="exam-body">
             <form id="examForm" action="{{ route('dethi.nopbai', $deThi->id_de_thi) }}" method="POST">
                 @csrf
+                <input type="hidden" name="id_luot_lam_bai" value="{{ $luotLamBai->id_luot_lam_bai ?? '' }}">
 
                 <div class="exam-grid">
 
@@ -1265,7 +1266,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var examHeader     = document.getElementById('examHeader');
 
     var totalQuestions = parseInt('{{ $deThi->danhSachCauHoi ? $deThi->danhSachCauHoi->count() : 0 }}', 10);
-    var totalSeconds   = parseInt('{{ ($deThi->thoi_gian_lam_bai ?? 15) * 60 }}', 10);
+    var totalSeconds   = parseInt('{{ isset($thoiGianConLai) ? $thoiGianConLai : (($deThi->thoi_luong_lam_bai_phut ?? 15) * 60) }}', 10);
     var remaining       = totalSeconds;
 
     // ── 1. COUNTDOWN TIMER ──────────────────────

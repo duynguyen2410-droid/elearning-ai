@@ -62,8 +62,11 @@ class GiangVienController extends Controller
             ->get();
         $deThiIds = $danhSachDeThi->pluck('id_de_thi');
 
-        // 3. Lịch sử làm bài thi của học viên đối với các đề thi của giảng viên
+        // 3. Lịch sử làm bài thi của học viên đối với các đề thi của giảng viên (chỉ tính học viên id_phan_quyen = 3)
         $danhSachLuotThi = LuotLamBaiThi::whereIn('id_de_thi', $deThiIds)
+            ->whereHas('hocVien', function ($q) {
+                $q->where('id_phan_quyen', 3);
+            })
             ->with(['hocVien', 'deThi.baiHoc.chuongMuc.khoaHoc'])
             ->orderByDesc('id_luot_lam_bai')
             ->get();

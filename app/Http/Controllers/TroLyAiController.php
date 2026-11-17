@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ChatbotRequest;
 use App\Models\ChiTietBaiHoc;
 use App\Services\GeminiService;
+use App\Traits\KiemTraTruyCapKhoaHoc;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
 class TroLyAiController extends Controller
 {
+    use KiemTraTruyCapKhoaHoc;
     protected GeminiService $geminiService;
 
     public function __construct(GeminiService $geminiService)
@@ -44,16 +47,18 @@ class TroLyAiController extends Controller
             }
         }
 
-        // Thu thập ngữ cảnh bài học nếu có
+        // Thu thập ngữ cảnh bài học nếu có (bắt buộc kiểm tra quyền truy cập bài học)
         $lessonId = $request->input('lesson_id');
         $lessonContext = '';
         if ($lessonId) {
-            $lesson = ChiTietBaiHoc::find($lessonId);
-            if ($lesson) {
+            $lesson = ChiTietBaiHoc::with('chuongMuc.khoaHoc')->find($lessonId);
+            if ($lesson && $this->kiemTraQuyenBaiHoc(Auth::user(), $lesson)) {
                 $lessonContext .= "Ngữ cảnh bài học: '{$lesson->tieu_de_bai_hoc}'. ";
                 if (!empty($lesson->tom_tat_kien_thuc_cho_ai)) {
                     $lessonContext .= "Tóm tắt kiến thức cốt lõi: '{$lesson->tom_tat_kien_thuc_cho_ai}'. ";
                 }
+            } else {
+                Log::warning("TroLyAiController: Người dùng " . Auth::id() . " cố truy cập ngữ cảnh bài học ID {$lessonId} không được phép.");
             }
         }
 

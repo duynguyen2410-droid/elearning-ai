@@ -174,7 +174,10 @@ class GiangVienController extends Controller
     {
         // Đảm bảo khóa học thuộc quyền sở hữu của Giảng viên này
         $khoaHoc = KhoaHoc::where('id_khoa_hoc', $id)
-            ->where('id_giang_vien_phu_trach', Auth::id())
+            ->where(function ($q) {
+                $q->where('id_giang_vien_phu_trach', Auth::id())
+                  ->orWhere('id_nguoi_tao', Auth::id());
+            })
             ->firstOrFail();
 
         $request->validate([
@@ -249,7 +252,10 @@ class GiangVienController extends Controller
     {
         // Đảm bảo khóa học thuộc quyền sở hữu của Giảng viên này
         $khoaHoc = KhoaHoc::where('id_khoa_hoc', $id_khoa_hoc)
-            ->where('id_giang_vien_phu_trach', Auth::id())
+            ->where(function ($q) {
+                $q->where('id_giang_vien_phu_trach', Auth::id())
+                  ->orWhere('id_nguoi_tao', Auth::id());
+            })
             ->firstOrFail();
 
         $request->validate([
@@ -906,8 +912,14 @@ class GiangVienController extends Controller
         $user = Auth::user();
         $ghiDanh = GhiDanhKhoaHoc::with('khoaHoc', 'hocVien')->findOrFail($id);
 
-        // Kiểm tra quyền: khóa học phải do Giảng viên hiện tại phụ trách (hoặc Admin)
-        if ((int)$user->id_phan_quyen !== 1 && (int)$ghiDanh->khoaHoc->id_giang_vien_phu_trach !== (int)$user->id_nguoi_dung) {
+        // Kiểm tra quyền: khóa học phải do Giảng viên hiện tại phụ trách (hoặc tạo ra, hoặc Admin)
+        $isOwnerOrAdmin = ((int)$user->id_phan_quyen === 1) ||
+                          ($ghiDanh->khoaHoc && (
+                              (int)$ghiDanh->khoaHoc->id_giang_vien_phu_trach === (int)$user->id_nguoi_dung ||
+                              (int)($ghiDanh->khoaHoc->id_nguoi_tao ?? 0) === (int)$user->id_nguoi_dung
+                          ));
+
+        if (!$isOwnerOrAdmin) {
             return redirect()->route('giang_vien.tong_quan', ['tab' => 'duyet-hoc-vien'])
                 ->with('active_tab', 'duyet-hoc-vien')
                 ->with('error', 'Bạn không có quyền quản lý khóa học này.');
@@ -930,7 +942,13 @@ class GiangVienController extends Controller
         $ghiDanh = GhiDanhKhoaHoc::with('khoaHoc', 'hocVien')->findOrFail($id);
 
         // Kiểm tra quyền
-        if ((int)$user->id_phan_quyen !== 1 && (int)$ghiDanh->khoaHoc->id_giang_vien_phu_trach !== (int)$user->id_nguoi_dung) {
+        $isOwnerOrAdmin = ((int)$user->id_phan_quyen === 1) ||
+                          ($ghiDanh->khoaHoc && (
+                              (int)$ghiDanh->khoaHoc->id_giang_vien_phu_trach === (int)$user->id_nguoi_dung ||
+                              (int)($ghiDanh->khoaHoc->id_nguoi_tao ?? 0) === (int)$user->id_nguoi_dung
+                          ));
+
+        if (!$isOwnerOrAdmin) {
             return redirect()->route('giang_vien.tong_quan', ['tab' => 'duyet-hoc-vien'])
                 ->with('active_tab', 'duyet-hoc-vien')
                 ->with('error', 'Bạn không có quyền quản lý khóa học này.');

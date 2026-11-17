@@ -7,26 +7,42 @@ use App\Models\KhoaHoc;
 use App\Models\ChiTietBaiHoc;
 use App\Models\GhiDanhKhoaHoc;
 use App\Models\User;
+use App\Traits\KiemTraTruyCapKhoaHoc;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
 class HocVienController extends Controller
 {
+    use KiemTraTruyCapKhoaHoc;
     /**
      * Bảng điều khiển học viên
      */
     public function dashboard()
     {
-        $user = Auth::user() ?? User::first();
+        $user = Auth::user();
 
         // Chỉ query và hiển thị những khóa học có trang_thai_mo_dang_ky == 1
         $danhSachKhoaHoc = KhoaHoc::where('trang_thai_mo_dang_ky', 1)
             ->with([
                 'giangVien',
                 'danhMuc',
-                'danhSachChuongMuc.danhSachBaiHoc.deThi',
+                'danhSachChuongMuc.danhSachBaiHoc.deThi' => function ($q) use ($user) {
+                    $q->where(function ($sub) use ($user) {
+                        $sub->whereHas('nguoiTao', function ($authorQ) {
+                            $authorQ->whereIn('id_phan_quyen', [1, 2]);
+                        })->orWhere('id_nguoi_tao', $user?->id_nguoi_dung ?? 0)
+                          ->orWhereNull('id_nguoi_tao');
+                    });
+                },
                 'danhSachChuongMuc.danhSachBaiHoc.deThiTracNghiem',
-                'danhSachChuongMuc.danhSachBaiHoc.danhSachDeThi',
+                'danhSachChuongMuc.danhSachBaiHoc.danhSachDeThi' => function ($q) use ($user) {
+                    $q->where(function ($sub) use ($user) {
+                        $sub->whereHas('nguoiTao', function ($authorQ) {
+                            $authorQ->whereIn('id_phan_quyen', [1, 2]);
+                        })->orWhere('id_nguoi_tao', $user?->id_nguoi_dung ?? 0)
+                          ->orWhereNull('id_nguoi_tao');
+                    });
+                },
             ])->get();
 
         // Lấy danh sách ghi danh của học viên
@@ -88,36 +104,22 @@ class HocVienController extends Controller
         $khoaHoc = $chuongMuc ? $chuongMuc->khoaHoc : null;
 
         // KIỂM TRA QUYỀN TRUY CẬP:
-        // 1. Nếu người xem là Giảng viên sở hữu khóa học hoặc Admin: Cho phép xem mọi lúc
         $user = Auth::user();
-        $isOwnerOrAdmin = false;
-        $daDangKy = false;
-
-        if ($user) {
-            $isOwnerOrAdmin = ((int)$user->id_phan_quyen === 1) ||
-                              ($khoaHoc && (
-                                  (int)$khoaHoc->id_giang_vien_phu_trach === (int)$user->id_nguoi_dung ||
-                                  (int)($khoaHoc->id_nguoi_tao ?? 0) === (int)$user->id_nguoi_dung
-                              ));
-
-            if (!$isOwnerOrAdmin) {
-                // 2. Nếu là Học viên:
-                // Bắt buộc phải có bản ghi đăng ký khóa học tương ứng VÀ trang_thai_duyet == 1
-                if ($khoaHoc) {
-                    $daDangKy = GhiDanhKhoaHoc::where('id_hoc_vien', $user->id_nguoi_dung)
-                        ->where('id_khoa_hoc', $khoaHoc->id_khoa_hoc)
-                        ->where('trang_thai_duyet', 1)
-                        ->exists();
-                }
-
-                if (!$daDangKy) {
-                    return redirect()->route('hoc_vien.tong_quan')
-                        ->with('error', 'Khóa học này đang chờ giảng viên phê duyệt, bạn chưa thể truy cập bài học!');
-                }
-            }
-        } else {
+        if (!$user) {
             return redirect()->route('login');
         }
+
+        if (!$this->kiemTraQuyenBaiHoc($user, $baiHoc)) {
+            return redirect()->route('hoc_vien.tong_quan')
+                ->with('error', 'Khóa học này đang chờ giảng viên phê duyệt, bạn chưa thể truy cập bài học!');
+        }
+
+        $isOwnerOrAdmin = ((int)$user->id_phan_quyen === 1) ||
+                          ($khoaHoc && (
+                              (int)$khoaHoc->id_giang_vien_phu_trach === (int)$user->id_nguoi_dung ||
+                              (int)($khoaHoc->id_nguoi_tao ?? 0) === (int)$user->id_nguoi_dung
+                          ));
+        $daDangKy = true;
 
         if ($khoaHoc) {
             $khoaHoc->load([

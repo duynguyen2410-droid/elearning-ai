@@ -11,11 +11,13 @@ use App\Models\PhuongAnLuaChon;
 use App\Models\LuotLamBaiThi;
 use App\Models\ChiTietCauTraLoi;
 use App\Services\GeminiService;
+use App\Traits\KiemTraTruyCapKhoaHoc;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
 class AiTaoDeThiController extends Controller
 {
+    use KiemTraTruyCapKhoaHoc;
     /**
      * AI Phát sinh đề thi trắc nghiệm (Hỗ trợ giới hạn 3 lần cho học viên, tùy chọn 3/5/10 câu)
      */
@@ -27,6 +29,13 @@ class AiTaoDeThiController extends Controller
         }
 
         $baiHoc = ChiTietBaiHoc::with('chuongMuc.khoaHoc')->findOrFail($baiHocId);
+
+        // Kiểm tra phân quyền truy cập bài học & khóa học
+        if (!$this->kiemTraQuyenBaiHoc($user, $baiHoc)) {
+            return redirect()->route('hoc_vien.tong_quan')
+                ->with('error', 'Bạn chưa được phê duyệt tham gia khóa học chứa bài học này.');
+        }
+
         $isHocVien = ((int)$user->id_phan_quyen === 3);
         $soLanDaTao = 0;
 
@@ -309,7 +318,20 @@ class AiTaoDeThiController extends Controller
 
     public function nopBai(Request $request, $deThiId = null)
     {
+        $user = Auth::user();
+        if (!$user) {
+            return redirect()->route('login')->with('error', 'Vui lòng đăng nhập.');
+        }
+
         $deThiId = $deThiId ?? $request->input('id_de_thi') ?? $request->input('de_thi_id');
+        $deThi = DeThiTracNghiem::with('baiHoc.chuongMuc.khoaHoc')->findOrFail($deThiId);
+
+        // Kiểm tra quyền nộp bài thi
+        if (!$this->kiemTraQuyenDeThi($user, $deThi)) {
+            return redirect()->route('hoc_vien.tong_quan')
+                ->with('error', 'Bạn không có quyền nộp bài cho đề thi này.');
+        }
+
         $dapAnNguoiDung = $request->input('dap_an') ?? $request->input('cau_hoi', []);
         $tongSoCau = count($dapAnNguoiDung);
 
@@ -356,8 +378,8 @@ class AiTaoDeThiController extends Controller
         $diemSo = $tongSoCau > 0 ? round(($soCauDung / $tongSoCau) * 10, 1) : 0;
         $xepLoai = $diemSo >= 5.0 ? 'Dat' : 'Khong_dat';
 
-        // Lấy ID học viên đang đăng nhập (hoặc dùng tài khoản mẫu nếu chưa auth)
-        $idHocVien = Auth::id() ?? 1;
+        // Lấy ID học viên đang đăng nhập
+        $idHocVien = $user->id_nguoi_dung;
 
         // Tính lần thi thứ mấy của học viên đối với đề này
         $lanThi = LuotLamBaiThi::where('id_de_thi', $deThiId)
@@ -398,6 +420,13 @@ class AiTaoDeThiController extends Controller
     public function xemKetQua($idLuotLamBai)
     {
         $luotLamBai = LuotLamBaiThi::with('deThi.baiHoc.chuongMuc.khoaHoc')->findOrFail($idLuotLamBai);
+        $user = Auth::user();
+
+        // Kiểm tra phân quyền: chỉ chính chủ, giảng viên khóa học hoặc quản trị viên được xem
+        if (!$this->kiemTraQuyenLuotThi($user, $luotLamBai)) {
+            abort(403, 'Bạn không có quyền xem kết quả bài thi này.');
+        }
+
         $danhSachTraLoi = ChiTietCauTraLoi::where('id_luot_lam_bai', $luotLamBai->id_luot_lam_bai)->get();
 
         $chiTietKetQua = [];

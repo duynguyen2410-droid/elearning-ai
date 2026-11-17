@@ -233,5 +233,43 @@ class HocVienController extends Controller
                 ->with('success', 'Đã gửi yêu cầu đăng ký khóa học "' . ($khoaHoc->tieu_de_khoa_hoc ?? $khoaHoc->ten_khoa_hoc) . '" thành công! Vui lòng chờ giảng viên phê duyệt.');
         });
     }
+
+    /**
+     * Tải tài liệu bài học an toàn (phân quyền nghiêm ngặt qua private disk)
+     */
+    public function taiTaiLieuBaiHoc($id)
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        $baiHoc = ChiTietBaiHoc::with('chuongMuc.khoaHoc')->findOrFail($id);
+
+        if (!$this->kiemTraQuyenBaiHoc($user, $baiHoc)) {
+            abort(403, 'Bạn không có quyền tải tài liệu của bài học này.');
+        }
+
+        if (empty($baiHoc->duong_dan_tai_lieu_dinh_kem)) {
+            return back()->with('error', 'Bài học này không có tài liệu đính kèm.');
+        }
+
+        $path = $baiHoc->duong_dan_tai_lieu_dinh_kem;
+
+        if (\Illuminate\Support\Facades\Storage::disk('private')->exists($path)) {
+            return \Illuminate\Support\Facades\Storage::disk('private')->download($path);
+        }
+
+        if (\Illuminate\Support\Facades\Storage::disk('local')->exists($path)) {
+            return \Illuminate\Support\Facades\Storage::disk('local')->download($path);
+        }
+
+        $publicOrAbsolute = public_path($path);
+        if (file_exists($publicOrAbsolute) && is_file($publicOrAbsolute)) {
+            return response()->download($publicOrAbsolute);
+        }
+
+        return back()->with('error', 'Tệp tin tài liệu không tồn tại trên hệ thống.');
+    }
 }
 

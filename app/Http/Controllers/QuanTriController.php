@@ -334,7 +334,8 @@ class QuanTriController extends Controller
         $hinhAnhPath = null;
         if ($request->hasFile('hinh_anh') && $request->file('hinh_anh')->isValid()) {
             $file = $request->file('hinh_anh');
-            $filename = 'dm-' . $slug . '-' . time() . '.' . $file->getClientOriginalExtension();
+            $extension = $file->extension() ?: 'jpg';
+            $filename = 'dm-' . $slug . '-' . uniqid() . '.' . $extension;
             $file->move(public_path('uploads/khoa_hoc'), $filename);
             $hinhAnhPath = 'uploads/khoa_hoc/' . $filename;
         }
@@ -381,7 +382,8 @@ class QuanTriController extends Controller
                 @unlink(public_path($danhMuc->hinh_anh));
             }
             $file = $request->file('hinh_anh');
-            $filename = 'dm-' . Str::slug($ten) . '-' . time() . '.' . $file->getClientOriginalExtension();
+            $extension = $file->extension() ?: 'jpg';
+            $filename = 'dm-' . Str::slug($ten) . '-' . uniqid() . '.' . $extension;
             $file->move(public_path('uploads/khoa_hoc'), $filename);
             $danhMuc->hinh_anh = 'uploads/khoa_hoc/' . $filename;
         }
@@ -417,7 +419,8 @@ class QuanTriController extends Controller
         $hinhAnhPath = null;
         if ($request->hasFile('hinh_anh') && $request->file('hinh_anh')->isValid()) {
             $file = $request->file('hinh_anh');
-            $filename = Str::slug($request->tieu_de_khoa_hoc) . '-' . time() . '.' . $file->getClientOriginalExtension();
+            $extension = $file->extension() ?: 'jpg';
+            $filename = Str::slug($request->tieu_de_khoa_hoc) . '-' . uniqid() . '.' . $extension;
             $file->move(public_path('uploads/khoa_hoc'), $filename);
             $hinhAnhPath = 'uploads/khoa_hoc/' . $filename;
         }
@@ -487,7 +490,8 @@ class QuanTriController extends Controller
                 @unlink(public_path($khoaHoc->hinh_anh));
             }
             $file = $request->file('hinh_anh');
-            $filename = Str::slug($khoaHoc->tieu_de_khoa_hoc) . '-' . time() . '.' . $file->getClientOriginalExtension();
+            $extension = $file->extension() ?: 'jpg';
+            $filename = Str::slug($khoaHoc->tieu_de_khoa_hoc) . '-' . uniqid() . '.' . $extension;
             $file->move(public_path('uploads/khoa_hoc'), $filename);
             $khoaHoc->hinh_anh = 'uploads/khoa_hoc/' . $filename;
             $khoaHoc->duong_dan_anh_bia = 'uploads/khoa_hoc/' . $filename;

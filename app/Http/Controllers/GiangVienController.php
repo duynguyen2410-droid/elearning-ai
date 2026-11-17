@@ -144,7 +144,8 @@ class GiangVienController extends Controller
         $hinhAnhPath = null;
         if ($request->hasFile('hinh_anh') && $request->file('hinh_anh')->isValid()) {
             $file = $request->file('hinh_anh');
-            $filename = Str::slug($request->tieu_de_khoa_hoc) . '-' . time() . '.' . $file->getClientOriginalExtension();
+            $extension = $file->extension() ?: 'jpg';
+            $filename = Str::slug($request->tieu_de_khoa_hoc) . '-' . uniqid() . '.' . $extension;
             $file->move(public_path('uploads/khoa_hoc'), $filename);
             $hinhAnhPath = 'uploads/khoa_hoc/' . $filename;
         }
@@ -237,7 +238,8 @@ class GiangVienController extends Controller
                 @unlink(public_path($khoaHoc->hinh_anh));
             }
             $file = $request->file('hinh_anh');
-            $filename = Str::slug($tenKhoaHoc) . '-' . time() . '.' . $file->getClientOriginalExtension();
+            $extension = $file->extension() ?: 'jpg';
+            $filename = Str::slug($tenKhoaHoc) . '-' . uniqid() . '.' . $extension;
             $file->move(public_path('uploads/khoa_hoc'), $filename);
             $khoaHoc->hinh_anh = 'uploads/khoa_hoc/' . $filename;
             $khoaHoc->duong_dan_anh_bia = 'uploads/khoa_hoc/' . $filename;

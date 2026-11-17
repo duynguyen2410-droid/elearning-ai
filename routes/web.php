@@ -29,7 +29,7 @@ Route::get('/', function () {
 // Nhóm Xác thực (Authentication - URL tiếng Việt kebab-case)
 // ==========================================
 Route::get('/dang-nhap', [XacThucController::class, 'showLoginForm'])->name('login');
-Route::post('/dang-nhap', [XacThucController::class, 'login'])->name('login.post');
+Route::post('/dang-nhap', [XacThucController::class, 'login'])->middleware('throttle:5,1')->name('login.post');
 Route::post('/dang-xuat', [XacThucController::class, 'logout'])->name('logout');
 
 Route::get('/dang-ky', [XacThucController::class, 'showRegisterForm'])->name('register');
@@ -149,6 +149,7 @@ Route::middleware('auth')->group(function () {
         // Chi tiết bài học
         Route::get('/bai-hoc/{id}', [HocVienController::class, 'showLesson'])->name('student.lesson.show');
         Route::get('/chi-tiet-bai-hoc/{id}', [HocVienController::class, 'showLesson'])->name('hoc_vien.chi_tiet_bai_hoc');
+        Route::get('/bai-hoc/{id}/tai-lieu', [HocVienController::class, 'taiTaiLieuBaiHoc'])->name('bai_hoc.tai_tai_lieu');
 
         // Làm bài thi trắc nghiệm
         Route::get('/thi/{id}', [ThiTracNghiemController::class, 'take'])->name('quiz.take');

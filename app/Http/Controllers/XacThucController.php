@@ -65,13 +65,15 @@ class XacThucController extends Controller
         if (Auth::attempt($credentials, $remember)) {
             $request->session()->regenerate();
 
-            // Kiểm tra trạng thái tài khoản (nếu bị khóa thì chặn)
+            // Kiểm tra trạng thái tài khoản (chỉ cho phép 'kich_hoat')
             $user = Auth::user();
-            if ($user && in_array($user->trang_thai_tai_khoan, ['khoa', 'tam_khoa', '0', 0])) {
+            if ($user && $user->trang_thai_tai_khoan !== 'kich_hoat') {
                 Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
                 return back()
                     ->withInput($request->only('email', 'remember'))
-                    ->with('error', 'Tài khoản của bạn đã bị tạm khóa.');
+                    ->with('error', 'Tài khoản của bạn đã bị khóa hoặc tạm ngưng hoạt động. Vui lòng liên hệ quản trị viên.');
             }
 
             // Chuyển hướng theo 3 vai trò phân quyền

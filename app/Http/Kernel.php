@@ -37,6 +37,7 @@ class Kernel extends HttpKernel
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            \App\Http\Middleware\KiemTraTaiKhoanKichHoat::class,
         ],
 
         'api' => [
@@ -66,5 +67,6 @@ class Kernel extends HttpKernel
         'quan_tri' => \App\Http\Middleware\KiemTraQuanTri::class,
         'giang_vien' => \App\Http\Middleware\KiemTraGiangVien::class,
         'hoc_vien' => \App\Http\Middleware\KiemTraHocVien::class,
+        'tai_khoan_kich_hoat' => \App\Http\Middleware\KiemTraTaiKhoanKichHoat::class,
     ];
 }

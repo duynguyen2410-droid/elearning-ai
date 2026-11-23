@@ -12,15 +12,22 @@ class GeminiService
     protected array $fallbackModels;
     protected int $timeout;
 
+    /** Số lần thử lại tối đa cho mỗi model khi gặp 503/429 (chờ 1s rồi 2s). */
+    protected const MAX_RETRIES = 2;
+
     public function __construct()
     {
         $this->apiKey = config('services.gemini.key');
-        $this->defaultModel = config('services.gemini.model', 'gemini-1.5-flash');
-        $this->fallbackModels = config('services.gemini.models', [
-            'gemini-1.5-flash',
-            'gemini-2.0-flash',
-            'gemini-1.5-pro',
-        ]);
+        $this->defaultModel = (string) config('services.gemini.model');
+        $fallback = config('services.gemini.models');
+
+        if ($this->defaultModel === '') {
+            throw new \RuntimeException('GeminiService: thiếu cấu hình services.gemini.model (đặt GEMINI_MODEL trong .env hoặc config/services.php).');
+        }
+        if (!is_array($fallback) || $fallback === []) {
+            throw new \RuntimeException('GeminiService: thiếu cấu hình services.gemini.models (danh sách model dự phòng) trong config/services.php.');
+        }
+        $this->fallbackModels = $fallback;
         $this->timeout = (int) config('services.gemini.timeout', 30);
     }
 
@@ -42,6 +49,38 @@ class GeminiService
             }
         }
         return $models;
+    }
+
+    /**
+     * Gọi một model; gặp 503/429 thì thử lại tối đa MAX_RETRIES lần với backoff 1s, 2s.
+     * Các mã khác (kể cả 404) trả về ngay để nơi gọi chuyển model.
+     */
+    protected function postWithRetry(string $model, string $url, array $payload)
+    {
+        $attempt = 0;
+        while (true) {
+            $response = Http::timeout($this->timeout)->post($url, $payload);
+            $status = $response->status();
+
+            if (!in_array($status, [503, 429], true) || $attempt >= self::MAX_RETRIES) {
+                return $response;
+            }
+
+            $attempt++;
+            $wait = 2 ** ($attempt - 1);
+            Log::warning("GeminiService: Model {$model} trả về HTTP {$status}, thử lại lần {$attempt}/" . self::MAX_RETRIES . " sau {$wait} giây.", [
+                'model' => $model,
+                'status' => $status,
+                'attempt' => $attempt,
+            ]);
+            $this->pause($wait);
+        }
+    }
+
+    /** Tách riêng để test có thể bỏ qua thời gian chờ. */
+    protected function pause(int $seconds): void
+    {
+        sleep($seconds);
     }
 
     /**
@@ -101,7 +140,7 @@ class GeminiService
                     ];
                 }
 
-                $response = Http::timeout($this->timeout)->post($url, $payload);
+                $response = $this->postWithRetry($model, $url, $payload);
 
                 if ($response->successful()) {
                     $data = $response->json();
@@ -121,18 +160,11 @@ class GeminiService
                     $status = $response->status();
                     $errorBody = $response->body();
 
-                    if ($status === 429) {
-                        Log::warning("GeminiService [Quota Exceeded]: Model {$model} bị vượt hạn mức (429). Chuyển model fallback.", [
-                            'model' => $model,
-                            'status' => 429,
-                        ]);
-                    } else {
-                        Log::warning("GeminiService: Model {$model} trả về lỗi HTTP {$status}.", [
-                            'model' => $model,
-                            'status' => $status,
-                            'error' => $errorBody,
-                        ]);
-                    }
+                    Log::warning("GeminiService: Model {$model} trả về lỗi HTTP {$status}, chuyển sang model dự phòng tiếp theo (nếu còn).", [
+                        'model' => $model,
+                        'status' => $status,
+                        'error' => $errorBody,
+                    ]);
                 }
             } catch (\Throwable $e) {
                 Log::warning("GeminiService: Ngoại lệ khi gọi model {$model}: " . $e->getMessage(), [

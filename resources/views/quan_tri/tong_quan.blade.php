@@ -4,461 +4,28 @@
 
 @section('content')
 
-{{-- ══════════════════════════════════════════════════════════════
-     STYLES — Modern Sidebar & Single-Page Admin Dashboard
-══════════════════════════════════════════════════════════════ --}}
-<style>
-    /* Bố cục trang quản trị */
-    .admin-wrapper {
-        font-family: 'Inter', system-ui, -apple-system, sans-serif;
-        color: #1e293b;
-        background-color: #f8fafc;
-        min-height: calc(100vh - 120px);
-        padding-top: 1.5rem;
-        padding-bottom: 4rem;
-        -webkit-font-smoothing: antialiased;
-    }
+@push('styles')
+<link href="{{ asset('css/dashboard.css') }}?v={{ filemtime(public_path('css/dashboard.css')) }}" rel="stylesheet">
+@endpush
 
-    /* Sidebar dọc */
-    .admin-sidebar-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 1.25rem;
-        padding: 1.25rem 1rem;
-        box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.04);
-        position: sticky;
-        top: 90px;
-        z-index: 100;
-    }
 
-    .admin-profile-box {
-        display: flex;
-        align-items: center;
-        gap: 0.85rem;
-        padding-bottom: 1.25rem;
-        margin-bottom: 1.25rem;
-        border-bottom: 1px solid #f1f5f9;
-    }
+<div class="dash-wrap">
+    <div class="container-fluid px-4">
+        <div class="dash-grid">
 
-    .admin-avatar {
-        width: 44px;
-        height: 44px;
-        border-radius: 12px;
-        background: linear-gradient(135deg, #4f46e5, #9333ea);
-        color: #ffffff;
-        font-weight: 800;
-        font-size: 1.15rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
-        flex-shrink: 0;
-    }
+            @php
+                $menuQuanTri = [
+                    ['id' => 'tong-quan', 'label' => 'Tổng quan hệ thống', 'icon' => 'fa-solid fa-chart-pie'],
+                    ['id' => 'khoa-hoc', 'label' => 'Khóa học', 'icon' => 'fa-solid fa-book-open', 'count' => $danhSachKhoaHoc->count()],
+                    ['id' => 'de-thi', 'label' => 'Giám sát đề thi AI', 'icon' => 'fa-solid fa-wand-magic-sparkles', 'count' => $tatCaDeThi->count()],
+                    ['id' => 'tai-khoan', 'label' => 'Quản lý tài khoản', 'icon' => 'fa-solid fa-users-gear', 'count' => $danhSachTaiKhoan->count()],
+                ];
+            @endphp
+            <x-dash.sidebar :items="$menuQuanTri" :active="$activeTab" role="Quản trị viên" label="Bảng điều khiển" menu-id="adminMenuTab" />
 
-    .pulse-dot {
-        width: 8px;
-        height: 8px;
-        background-color: #10b981;
-        border-radius: 50%;
-        display: inline-block;
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-        animation: pulse-ring 2s infinite;
-    }
-
-    @keyframes pulse-ring {
-        0%   { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-        70%  { transform: scale(1); box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
-        100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-    }
-
-    /* Menu Tabs dọc */
-    .admin-nav-pills .nav-link {
-        display: flex;
-        align-items: center;
-        padding: 0.75rem 0.85rem;
-        border-radius: 0.85rem;
-        font-weight: 600;
-        font-size: 0.88rem;
-        color: #475569;
-        transition: all 0.2s ease;
-        border: 1px solid transparent;
-        background: transparent;
-        text-align: left;
-        width: 100%;
-        margin-bottom: 0.35rem;
-    }
-
-    .admin-nav-pills .nav-link:hover {
-        background-color: #f1f5f9;
-        color: #1e293b;
-        transform: translateX(3px);
-    }
-
-    .admin-nav-pills .nav-link.active {
-        background: linear-gradient(135deg, #4f46e5, #6366f1);
-        color: #ffffff !important;
-        box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
-        border-color: transparent;
-        transform: translateX(3px);
-    }
-
-    .admin-nav-pills .nav-link.active .badge {
-        background-color: rgba(255, 255, 255, 0.25) !important;
-        color: #ffffff !important;
-        border-color: transparent !important;
-    }
-
-    .admin-nav-pills .nav-link.active i {
-        color: #ffffff !important;
-    }
-
-    /* Link phụ dưới Sidebar */
-    .sidebar-footer-link {
-        display: flex;
-        align-items: center;
-        gap: 0.65rem;
-        padding: 0.75rem 1rem;
-        border-radius: 0.85rem;
-        font-size: 0.88rem;
-        font-weight: 600;
-        color: #64748b;
-        text-decoration: none;
-        transition: all 0.2s ease;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-    }
-
-    .sidebar-footer-link:hover {
-        background: #f1f5f9;
-        color: #4f46e5;
-        border-color: #cbd5e1;
-    }
-
-    /* Welcome Banner */
-    .admin-welcome-card {
-        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 45%, #4338ca 100%);
-        border-radius: 1.25rem;
-        padding: 2.25rem 2.5rem;
-        color: #ffffff;
-        position: relative;
-        overflow: hidden;
-        box-shadow: 0 10px 25px -5px rgba(30, 27, 75, 0.25);
-        margin-bottom: 2rem;
-    }
-
-    .admin-welcome-card::before {
-        content: '';
-        position: absolute;
-        top: -40%;
-        right: -10%;
-        width: 380px;
-        height: 380px;
-        background: radial-gradient(circle, rgba(139, 92, 246, 0.28) 0%, transparent 70%);
-        border-radius: 50%;
-        pointer-events: none;
-    }
-
-    .welcome-text h1 {
-        font-size: 1.65rem;
-        font-weight: 800;
-        letter-spacing: -0.02em;
-        margin-bottom: 0.5rem;
-        color: #ffffff;
-    }
-
-    .welcome-text p {
-        font-size: 0.92rem;
-        color: rgba(255, 255, 255, 0.82);
-        margin: 0;
-        max-width: 620px;
-        line-height: 1.6;
-    }
-
-    .admin-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        padding: 0.45rem 0.95rem;
-        border-radius: 999px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        white-space: nowrap;
-    }
-
-    .admin-badge.status {
-        background: rgba(16, 185, 129, 0.18);
-        color: #a7f3d0;
-        border-color: rgba(16, 185, 129, 0.35);
-    }
-
-    .admin-badge.ai-ready {
-        background: rgba(245, 158, 11, 0.18);
-        color: #fde68a;
-        border-color: rgba(245, 158, 11, 0.35);
-    }
-
-    /* Thẻ thống kê (Metric Cards) */
-    .stat-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 1.25rem;
-        padding: 1.5rem;
-        transition: all 0.25s ease;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-        cursor: pointer;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        height: 100%;
-    }
-
-    .stat-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.08);
-        border-color: #cbd5e1;
-    }
-
-    .stat-icon-wrap {
-        width: 48px;
-        height: 48px;
-        border-radius: 0.85rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.25rem;
-        flex-shrink: 0;
-    }
-
-    .stat-icon-wrap.indigo { background: #eef2ff; color: #4f46e5; }
-    .stat-icon-wrap.emerald { background: #ecfdf5; color: #059669; }
-    .stat-icon-wrap.amber { background: #fffbeb; color: #d97706; }
-    .stat-icon-wrap.purple { background: #faf5ff; color: #9333ea; }
-
-    /* Thẻ danh mục (Được thiết kế lại tinh gọn) */
-    .category-box-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 1.15rem;
-        padding: 1.25rem 1.35rem;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-        transition: all 0.2s ease;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-    }
-
-    .category-box-card:hover {
-        border-color: #cbd5e1;
-        transform: translateY(-2px);
-        box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.06);
-    }
-
-    .category-box-card h6,
-    .category-name-full {
-        white-space: normal !important;
-        word-break: break-word !important;
-        overflow-wrap: break-word !important;
-        text-overflow: clip !important;
-        overflow: visible !important;
-    }
-
-    /* Content Panels */
-    .card-panel {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 1.25rem;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-        overflow: hidden;
-    }
-
-    .card-panel-header {
-        padding: 1.25rem 1.5rem;
-        border-bottom: 1px solid #f1f5f9;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-        background: #ffffff;
-    }
-
-    .text-xs { font-size: 0.75rem !important; }
-
-    /* Huy hiệu phần Tiêu đề Tab Giám sát Đề thi AI (SaaS High-Contrast Badges) */
-    .badge-header-indigo {
-        background-color: #eef2ff !important;
-        border: 1px solid #c7d2fe !important;
-        color: #4338ca !important;
-        font-weight: 600;
-        padding: 0.45rem 0.95rem;
-        border-radius: 999px;
-        font-size: 0.85rem;
-        display: inline-flex;
-        align-items: center;
-        letter-spacing: 0.01em;
-    }
-
-    .badge-header-emerald {
-        background-color: #ecfdf5 !important;
-        border: 1px solid #a7f3d0 !important;
-        color: #047857 !important;
-        font-weight: 600;
-        padding: 0.45rem 0.95rem;
-        border-radius: 999px;
-        font-size: 0.85rem;
-        display: inline-flex;
-        align-items: center;
-        letter-spacing: 0.01em;
-    }
-
-    /* Huy hiệu cột Số câu, Lượt thi, Thời lượng trong bảng đề thi */
-    .badge-quiz-stat {
-        background-color: #f8fafc !important;
-        border: 1px solid #e2e8f0 !important;
-        color: #334155 !important;
-        font-weight: 600;
-        font-size: 0.78rem;
-        padding: 0.35rem 0.65rem;
-        border-radius: 0.5rem;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35rem;
-        white-space: nowrap;
-    }
-
-    .badge-quiz-stat i {
-        font-size: 0.8rem;
-    }
-</style>
-
-{{-- ══════════════════════════════════════════════════════════════
-     KHUNG CHÍNH: BỐ CỤC 2 CỘT (SIDEBAR DỌC + TABS NỘI DUNG)
-══════════════════════════════════════════════════════════════ --}}
-<div class="admin-wrapper">
-    <div class="container-fluid px-4 px-lg-5">
-        <div class="row g-4">
-
-            {{-- ──────────────────────────────────────────
-                 CỘT TRÁI: MENU DỌC (SIDEBAR - col-lg-2)
-            ────────────────────────────────────────── --}}
-            <div class="col-lg-2">
-                <div class="admin-sidebar-card">
-
-                    {{-- Admin Profile Snippet --}}
-                    <div class="admin-profile-box">
-                        <div class="admin-avatar">
-                            {{ mb_substr(Auth::user()->ho_va_ten ?? 'A', 0, 1) }}
-                        </div>
-                        <div class="overflow-hidden">
-                            <h6 class="fw-bold text-dark mb-0.5 text-truncate" title="{{ Auth::user()->ho_va_ten }}">
-                                {{ Auth::user()->ho_va_ten ?? 'Quản Trị Viên' }}
-                            </h6>
-                            <div class="d-flex align-items-center gap-1.5 mt-1">
-                                <span class="pulse-dot"></span>
-                                <span class="text-xs text-muted fw-semibold">Quản trị tối cao</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- Nhãn Danh mục Menu --}}
-                    <div class="text-uppercase text-xs text-muted fw-bold px-2 mb-2" style="letter-spacing: 0.06em;">
-                        Bảng điều khiển
-                    </div>
-
-                    {{-- Menu Điều Hướng (Tabs Dọc) --}}
-                    <div class="nav flex-column nav-pills admin-nav-pills" id="adminMenuTab" role="tablist" aria-orientation="vertical">
-                        
-                        {{-- Tab 1: Tổng quan --}}
-                        <button class="nav-link {{ $activeTab === 'tong-quan' ? 'active' : '' }}" 
-                                id="btn-tab-tong-quan" 
-                                data-bs-toggle="pill" 
-                                data-bs-target="#pane-tab-tong-quan" 
-                                type="button" 
-                                role="tab" 
-                                aria-controls="pane-tab-tong-quan" 
-                                aria-selected="{{ $activeTab === 'tong-quan' ? 'true' : 'false' }}"
-                                onclick="updateTabUrl('tong-quan')">
-                            <i class="fa-solid fa-chart-pie me-2.5 text-primary fs-6"></i>
-                            <span>Tổng quan hệ thống</span>
-                        </button>
-
-                        {{-- Tab 2: Danh mục & Khóa học --}}
-                        <button class="nav-link {{ $activeTab === 'khoa-hoc' ? 'active' : '' }}" 
-                                id="btn-tab-khoa-hoc" 
-                                data-bs-toggle="pill" 
-                                data-bs-target="#pane-tab-khoa-hoc" 
-                                type="button" 
-                                role="tab" 
-                                aria-controls="pane-tab-khoa-hoc" 
-                                aria-selected="{{ $activeTab === 'khoa-hoc' ? 'true' : 'false' }}"
-                                onclick="updateTabUrl('khoa-hoc')">
-                            <i class="fa-solid fa-book-open me-2.5 text-success fs-6"></i>
-                            <span>Danh mục & Khóa học</span>
-                            <span class="badge rounded-pill ms-auto bg-light text-muted border text-xs">
-                                {{ $danhSachKhoaHoc->count() }}
-                            </span>
-                        </button>
-
-                        {{-- Tab 3: Giám sát Đề thi AI --}}
-                        <button class="nav-link {{ $activeTab === 'de-thi' ? 'active' : '' }}" 
-                                id="btn-tab-de-thi" 
-                                data-bs-toggle="pill" 
-                                data-bs-target="#pane-tab-de-thi" 
-                                type="button" 
-                                role="tab" 
-                                aria-controls="pane-tab-de-thi" 
-                                aria-selected="{{ $activeTab === 'de-thi' ? 'true' : 'false' }}"
-                                onclick="updateTabUrl('de-thi')">
-                            <i class="fa-solid fa-wand-magic-sparkles me-2.5 text-warning fs-6"></i>
-                            <span>Giám sát Đề thi AI</span>
-                            <span class="badge rounded-pill ms-auto bg-light text-muted border text-xs">
-                                {{ $tatCaDeThi->count() }}
-                            </span>
-                        </button>
-
-                        {{-- Tab 4: Quản lý Tài khoản --}}
-                        <button class="nav-link {{ $activeTab === 'tai-khoan' ? 'active' : '' }}" 
-                                id="btn-tab-tai-khoan" 
-                                data-bs-toggle="pill" 
-                                data-bs-target="#pane-tab-tai-khoan" 
-                                type="button" 
-                                role="tab" 
-                                aria-controls="pane-tab-tai-khoan" 
-                                aria-selected="{{ $activeTab === 'tai-khoan' ? 'true' : 'false' }}"
-                                onclick="updateTabUrl('tai-khoan')">
-                            <i class="fa-solid fa-users-gear me-2.5 text-info fs-6"></i>
-                            <span>Quản lý Tài khoản</span>
-                            <span class="badge rounded-pill ms-auto bg-light text-muted border text-xs">
-                                {{ $danhSachTaiKhoan->count() }}
-                            </span>
-                        </button>
-                    </div>
-
-                    <hr class="my-3 text-muted opacity-25">
-
-                    {{-- Link phụ: Ra trang chủ công khai --}}
-                    <a href="{{ url('/') }}" class="sidebar-footer-link">
-                        <i class="fa-solid fa-arrow-up-right-from-square text-primary"></i>
-                        <span>Ra trang chủ công khai</span>
-                    </a>
-
-                    {{-- Badge Thông tin Hệ thống --}}
-                    <div class="mt-3 p-2.5 rounded-3 bg-light text-center">
-                        <span class="text-xs text-muted d-block fw-medium">EduMind AI Platform</span>
-                        <span class="badge bg-white text-secondary border text-xs mt-1">Phiên bản 2.5 • Gemini 1.5</span>
-                    </div>
-
-                </div>
-            </div>
-
-            {{-- ──────────────────────────────────────────
-                 CỘT PHẢI: NỘI DUNG HIỂN THỊ (TABS - col-lg-10)
-            ────────────────────────────────────────── --}}
-            <div class="col-lg-10">
+            <div class="dash-main">
                 <div class="tab-content" id="adminMenuTabContent">
+
 
                     {{-- ══════════════════════════════════════════════════════
                          TAB 1: TỔNG QUAN HỆ THỐNG
@@ -468,88 +35,32 @@
                          role="tabpanel" 
                          aria-labelledby="btn-tab-tong-quan">
 
-                        {{-- 1. Banner chào mừng Quản trị viên --}}
-                        <div class="admin-welcome-card">
-                            <div class="row align-items-center position-relative" style="z-index: 2;">
-                                <div class="col-lg-8 welcome-text">
-                                    <h1>Xin chào, {{ Auth::user()->ho_va_ten ?? 'Quản Trị Viên' }} 👋</h1>
-                                    <p>
-                                        Chào mừng bạn trở lại Trung tâm Quản trị EduMind AI. Theo dõi chỉ số toàn hệ thống, 
-                                        kiểm duyệt danh mục khóa học và giám sát chất lượng đề thi do Gemini AI tạo tự động.
-                                    </p>
-                                </div>
-                                <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
-                                    <div class="d-flex flex-column flex-sm-row flex-lg-column gap-2 justify-content-lg-end align-items-start align-items-lg-end">
-                                        <div class="admin-badge status">
-                                            <span class="pulse-dot"></span>
-                                            <span>Máy chủ: Ổn định</span>
-                                        </div>
-                                        <div class="admin-badge ai-ready">
-                                            <i class="fa-solid fa-wand-magic-sparkles"></i>
-                                            <span>Gemini 1.5 Flash: Sẵn sàng</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        {{-- 1. Tiêu đề trang --}}
+                        <x-dash.page-header
+                            :title="'Xin chào, ' . (Auth::user()->ho_va_ten ?? 'Quản trị viên')"
+                            text="Theo dõi số liệu toàn hệ thống, quản lý danh mục, khóa học, tài khoản và giám sát đề thi do AI sinh." />
 
-                        {{-- 2. Bộ 3 thẻ thống kê KPI --}}
+                        @php
+                            // Đề được tính là "có câu hỏi do AI sinh" khi ít nhất một câu có nguồn ai_tao (Giảng viên sinh) hoặc ai_sinh (Học viên sinh)
+                            $soDeCoCauAi = $tatCaDeThi->filter(function ($de) {
+                                return $de->danhSachCauHoi->contains(fn ($c) => in_array($c->nguon_goc_cau_hoi, ['ai_tao', 'ai_sinh'], true));
+                            })->count();
+                            $soKhoaXuatBan = $danhSachKhoaHoc->where('trang_thai_xuat_ban', 'xuat_ban')->count();
+                        @endphp
+
+                        {{-- 2. Bộ 3 thẻ thống kê --}}
                         <div class="row g-3 mb-4">
-                            {{-- KPI 1: Khóa học --}}
                             <div class="col-md-4">
-                                <div class="stat-card" onclick="switchToTab('khoa-hoc')" title="Bấm để xem danh mục & khóa học">
-                                    <div class="d-flex align-items-center justify-content-between mb-3">
-                                        <span class="text-xs fw-bold text-muted text-uppercase">Khóa học trực tuyến</span>
-                                        <div class="stat-icon-wrap indigo">
-                                            <i class="fa-solid fa-graduation-cap"></i>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <h2 class="fs-2 fw-bold text-dark mb-1">{{ number_format($tongKhoaHoc) }}</h2>
-                                        <div class="d-flex align-items-center justify-content-between">
-                                            <span class="text-xs text-muted">Đang phát hành</span>
-                                            <span class="text-xs text-primary fw-semibold">Quản lý <i class="fa-solid fa-arrow-right ms-1"></i></span>
-                                        </div>
-                                    </div>
-                                </div>
+                                <x-dash.stat label="Khóa học" :value="number_format($tongKhoaHoc)"
+                                    :hint="$soKhoaXuatBan . ' đã xuất bản'" action="Quản lý" tab="khoa-hoc" />
                             </div>
-
-                            {{-- KPI 2: Học viên --}}
                             <div class="col-md-4">
-                                <div class="stat-card" onclick="switchToTab('tai-khoan')" title="Bấm để xem quản lý tài khoản">
-                                    <div class="d-flex align-items-center justify-content-between mb-3">
-                                        <span class="text-xs fw-bold text-muted text-uppercase">Học viên đăng ký</span>
-                                        <div class="stat-icon-wrap emerald">
-                                            <i class="fa-solid fa-user-graduate"></i>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <h2 class="fs-2 fw-bold text-dark mb-1">{{ number_format($tongHocVien) }}</h2>
-                                        <div class="d-flex align-items-center justify-content-between">
-                                            <span class="text-xs text-muted">Học viên thật (Quyền: 3)</span>
-                                            <span class="text-xs text-success fw-semibold">Xem DS <i class="fa-solid fa-arrow-right ms-1"></i></span>
-                                        </div>
-                                    </div>
-                                </div>
+                                <x-dash.stat label="Tài khoản học viên" :value="number_format($tongHocVien)"
+                                    :hint="'Trên tổng ' . number_format($danhSachTaiKhoan->count()) . ' tài khoản'" action="Xem danh sách" tab="tai-khoan" />
                             </div>
-
-                            {{-- KPI 3: Đề thi AI --}}
                             <div class="col-md-4">
-                                <div class="stat-card" onclick="switchToTab('de-thi')" title="Bấm để giám sát đề thi AI">
-                                    <div class="d-flex align-items-center justify-content-between mb-3">
-                                        <span class="text-xs fw-bold text-muted text-uppercase">Đề thi AI tạo</span>
-                                        <div class="stat-icon-wrap amber">
-                                            <i class="fa-solid fa-brain"></i>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <h2 class="fs-2 fw-bold text-dark mb-1">{{ number_format($tongDeThi) }}</h2>
-                                        <div class="d-flex align-items-center justify-content-between">
-                                            <span class="text-xs text-muted">Trắc nghiệm tự động</span>
-                                            <span class="text-xs text-warning fw-semibold">Giám sát <i class="fa-solid fa-arrow-right ms-1"></i></span>
-                                        </div>
-                                    </div>
-                                </div>
+                                <x-dash.stat label="Đề thi" :value="number_format($tongDeThi)"
+                                    :hint="'Trong đó ' . number_format($soDeCoCauAi) . ' đề có câu hỏi do AI sinh'" action="Giám sát" tab="de-thi" />
                             </div>
                         </div>
 
@@ -559,19 +70,12 @@
                             <div class="col-xl-7">
                                 <div class="card-panel h-100">
                                     <div class="card-panel-header">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <div class="rounded-3 p-2 bg-indigo-50 text-indigo-600">
-                                                <i class="fa-solid fa-clock-rotate-left"></i>
-                                            </div>
-                                            <h6 class="fw-bold text-dark mb-0">Đề Thi Gần Đây</h6>
-                                        </div>
-                                        <button type="button" class="btn btn-sm btn-link text-primary text-decoration-none p-0 fw-semibold text-xs" onclick="switchToTab('de-thi')">
-                                            Xem tất cả <i class="fa-solid fa-chevron-right ms-0.5"></i>
-                                        </button>
+                                        <h2 class="dash-panel-title">Đề thi gần đây</h2>
+                                        <button type="button" class="dash-link" onclick="switchToTab('de-thi')">Xem tất cả <span aria-hidden="true">→</span></button>
                                     </div>
                                     <div class="table-responsive">
                                         <table class="table table-hover align-middle mb-0">
-                                            <thead class="table-light text-muted text-xs text-uppercase fw-semibold">
+                                            <thead class="table-light">
                                                 <tr>
                                                     <th class="ps-3">Đề thi</th>
                                                     <th>Bài học</th>
@@ -583,8 +87,17 @@
                                                 @forelse ($deThiGanDay as $dt)
                                                     <tr>
                                                         <td class="ps-3">
-                                                            <div class="fw-semibold text-dark mb-0.5">
-                                                                {{ $dt->tieu_de_de_thi }}
+                                                            <div class="fw-semibold text-dark mb-0.5 d-flex align-items-center gap-1.5 flex-wrap">
+                                                                <span>{{ $dt->tieu_de_de_thi }}</span>
+                                                                @if(($dt->loai_de_thi ?? 'chinh_thuc') === 'chinh_thuc')
+                                                                    <span class="dash-tag">
+                                                                        Đề chính thức
+                                                                    </span>
+                                                                @else
+                                                                    <span class="dash-tag dash-tag--warn">
+                                                                        Đề học viên tự ôn
+                                                                    </span>
+                                                                @endif
                                                             </div>
                                                             <span class="text-xs text-muted">
                                                                 <i class="fa-regular fa-clock me-1"></i>{{ $dt->thoi_luong_lam_bai_phut ?? 15 }}p
@@ -597,19 +110,19 @@
                                                         </td>
                                                         <td>
                                                             <span class="badge-quiz-stat">
-                                                                <i class="fa-solid fa-list-check text-primary"></i> {{ $dt->danh_sach_cau_hoi_count ?? $dt->cau_hoi_count ?? ($dt->danhSachCauHoi ? $dt->danhSachCauHoi->count() : 0) }} câu
+                                                                <i class="fa-solid fa-list-check text-secondary"></i> {{ $dt->danh_sach_cau_hoi_count ?? $dt->cau_hoi_count ?? ($dt->danhSachCauHoi ? $dt->danhSachCauHoi->count() : 0) }} câu
                                                             </span>
                                                         </td>
                                                         <td class="text-end pe-3">
                                                             <span class="badge-quiz-stat">
-                                                                <i class="fa-solid fa-user-check text-success"></i> {{ $dt->danh_sach_luot_lam_bai_count ?? $dt->luot_lam_bai_thi_count ?? $dt->luot_lam_bai_count ?? ($dt->danhSachLuotLamBai ? $dt->danhSachLuotLamBai->count() : 0) }} lượt
+                                                                <i class="fa-solid fa-user-check text-secondary"></i> {{ $dt->danh_sach_luot_lam_bai_count ?? $dt->luot_lam_bai_thi_count ?? $dt->luot_lam_bai_count ?? ($dt->danhSachLuotLamBai ? $dt->danhSachLuotLamBai->count() : 0) }} lượt
                                                             </span>
                                                         </td>
                                                     </tr>
                                                 @empty
                                                     <tr>
                                                         <td colspan="4" class="text-center py-4 text-muted small">
-                                                            Chưa có đề thi nào trong hệ thống.
+                                                            Chưa có đề thi nào. Đề thi xuất hiện khi giảng viên soạn hoặc sinh đề cho một bài học.
                                                         </td>
                                                     </tr>
                                                 @endforelse
@@ -621,45 +134,53 @@
 
                             {{-- Cột phải: Học viên mới đăng ký --}}
                             <div class="col-xl-5">
-                                <div class="card-panel h-100">
+                                <div class="card-panel">
                                     <div class="card-panel-header">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <div class="rounded-3 p-2 bg-emerald-50 text-emerald-600">
-                                                <i class="fa-solid fa-user-plus"></i>
-                                            </div>
-                                            <h6 class="fw-bold text-dark mb-0">Học Viên Mới Nhất</h6>
-                                        </div>
-                                        <button type="button" class="btn btn-sm btn-link text-primary text-decoration-none p-0 fw-semibold text-xs" onclick="switchToTab('tai-khoan')">
-                                            Xem tất cả <i class="fa-solid fa-chevron-right ms-0.5"></i>
-                                        </button>
+                                        <h2 class="dash-panel-title">Học viên mới nhất</h2>
+                                        <button type="button" class="dash-link" onclick="switchToTab('tai-khoan')">Xem tất cả <span aria-hidden="true">→</span></button>
                                     </div>
                                     <div class="p-3">
                                         @forelse ($hocVienMoiNhat as $hv)
                                             <div class="d-flex align-items-center justify-content-between p-2 rounded-3 hover-bg mb-1">
                                                 <div class="d-flex align-items-center gap-2.5 overflow-hidden">
-                                                    <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold shadow-sm" style="width: 36px; height: 36px; background: linear-gradient(135deg, #10b981, #059669); font-size: 0.9rem; flex-shrink: 0;">
+                                                    <div class="dash-avatar" style="width: 36px; height: 36px;">
                                                         {{ mb_substr($hv->ho_va_ten ?? 'H', 0, 1) }}
                                                     </div>
                                                     <div class="overflow-hidden">
                                                         <div class="fw-semibold text-dark text-truncate small" title="{{ $hv->ho_va_ten }}">
                                                             {{ $hv->ho_va_ten ?? 'Học viên' }}
                                                         </div>
-                                                        <div class="text-muted text-xs text-truncate font-monospace" title="{{ $hv->dia_chi_email }}">
+                                                        <div class="text-muted text-xs text-truncate" title="{{ $hv->dia_chi_email }}">
                                                             {{ $hv->dia_chi_email }}
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <span class="badge bg-success-subtle text-success border border-success-subtle text-xs rounded-pill flex-shrink-0 ms-2">
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle text-xs flex-shrink-0 ms-2">
                                                     Học viên
                                                 </span>
                                             </div>
                                         @empty
                                             <div class="text-center py-4 text-muted small">
-                                                Chưa có học viên nào đăng ký.
+                                                <p class="mb-1">Chưa có học viên nào đăng ký.</p>
+                                                <button type="button" class="dash-link" onclick="switchToTab('tai-khoan')">Thêm tài khoản học viên <span aria-hidden="true">→</span></button>
                                             </div>
                                         @endforelse
                                     </div>
                                 </div>
+
+                                {{-- Trạng thái trợ lý AI: chỉ đọc từ cấu hình, tuyệt đối không hiển thị giá trị khóa API --}}
+                                <x-dash.panel title="Trợ lý AI" class="mt-4">
+                                    <dl class="dash-ai mb-0">
+                                        <div class="dash-ai-row">
+                                            <dt>Mô hình mặc định</dt>
+                                            <dd>{{ config('services.gemini.model') }}</dd>
+                                        </div>
+                                        <div class="dash-ai-row">
+                                            <dt>Khóa API</dt>
+                                            <dd>{{ filled(config('services.gemini.key')) ? 'Đã cấu hình' : 'Chưa cấu hình' }}</dd>
+                                        </div>
+                                    </dl>
+                                </x-dash.panel>
                             </div>
                         </div>
 
@@ -675,26 +196,18 @@
                          aria-labelledby="btn-tab-khoa-hoc">
 
                         {{-- Tiêu đề Tab & Nút thêm danh mục --}}
-                        <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
-                            <div>
-                                <h4 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
-                                    <i class="fa-solid fa-book-open text-primary"></i> Quản Lý Danh Mục & Khóa Học
-                                </h4>
-                                <p class="text-muted small mb-0">Quản lý các danh mục phân loại và kiểm duyệt xuất bản các khóa học trong hệ thống.</p>
-                            </div>
-                            <div>
-                                <button type="button" class="btn btn-primary rounded-pill px-3.5 py-2 btn-sm fw-semibold shadow-sm d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalThemDanhMuc">
-                                    <i class="fa-solid fa-folder-plus"></i>
-                                    <span>Thêm danh mục mới</span>
-                                </button>
-                            </div>
-                        </div>
+                        <x-dash.page-header tag="h2" title="Quản lý danh mục và khóa học" text="Quản lý các danh mục phân loại và kiểm duyệt xuất bản các khóa học trong hệ thống.">
+<button type="button" class="btn btn-primary px-3.5 py-2 btn-sm fw-semibold d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalThemDanhMuc">
+                            <i class="fa-solid fa-folder-plus"></i>
+                            <span>Thêm danh mục mới</span>
+                            </button>
+                        </x-dash.page-header>
 
                         {{-- 1. Lưới Thẻ Danh Mục (ĐÃ SỬA LỖI - Gọn đẹp, không còn thanh / và icon khóa) --}}
-                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                        <div class="card border-0 rounded-4 mb-4">
                             <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
                                 <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-                                    <i class="fa-solid fa-layer-group text-primary"></i> Danh Mục Khóa Học Trong Hệ Thống
+                                    <i class="fa-solid fa-layer-group text-secondary"></i> Danh mục khóa học trong hệ thống
                                 </h6>
                                 <span class="badge bg-light text-muted border px-2.5 py-1 text-xs">{{ $danhSachDanhMuc->count() }} danh mục</span>
                             </div>
@@ -717,7 +230,7 @@
                                                                 {{ $dm->ten_danh_muc }}
                                                             </h6>
                                                             <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-auto">
-                                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill text-xs px-2.5 py-1 fw-semibold">
+                                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle text-xs px-2.5 py-1 fw-semibold">
                                                                     {{ $dm->danh_sach_khoa_hoc_count ?? $dm->khoa_hoc_count ?? 0 }} khóa học
                                                                 </span>
 
@@ -744,19 +257,19 @@
                                         </div>
                                     @empty
                                         <div class="col-12 text-center py-4 text-muted small">
-                                            Chưa có danh mục nào được khởi tạo.
+                                            Chưa có danh mục nào. Hãy bấm "Thêm danh mục mới" ở đầu trang để bắt đầu.
                                         </div>
                                     @endforelse
                                 </div>
                             </div>
                         </div>
 
-                        {{-- 2. Bảng Danh Sách Khóa Học Trong Hệ Thống --}}
-                        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+                        {{-- 2. Bảng Danh sách khóa học Trong Hệ Thống --}}
+                        <div class="card border-0 rounded-4 overflow-hidden mb-4">
                             <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
                                 <div>
                                     <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-                                        <i class="fa-solid fa-graduation-cap text-indigo-600"></i> Danh Sách Khóa Học
+                                        <i class="fa-solid fa-graduation-cap text-secondary"></i> Danh sách khóa học
                                     </h6>
                                     <span class="text-muted text-xs">Kiểm duyệt công khai hoặc tạm ẩn khóa học (Giảng viên chịu trách nhiệm nội dung).</span>
                                 </div>
@@ -764,7 +277,7 @@
                             </div>
                             <div class="table-responsive">
                                 <table class="table table-hover align-middle mb-0">
-                                    <thead class="table-light text-muted text-xs text-uppercase fw-semibold">
+                                    <thead class="table-light">
                                         <tr>
                                             <th class="ps-4" style="width: 70px;">ID</th>
                                             <th>Khóa học & Danh mục</th>
@@ -804,7 +317,7 @@
                                                 </td>
                                                 <td>
                                                     <div class="d-flex align-items-center gap-2">
-                                                        <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold" style="width: 30px; height: 30px; background: #0284c7; font-size: 0.8rem; flex-shrink: 0;">
+                                                        <div class="dash-avatar" style="width: 30px; height: 30px;">
                                                             {{ mb_substr($kh->giangVien->ho_va_ten ?? 'G', 0, 1) }}
                                                         </div>
                                                         <div class="overflow-hidden">
@@ -820,11 +333,11 @@
                                                 </td>
                                                 <td>
                                                     @if (($kh->trang_thai_xuat_ban ?? '') === 'xuat_ban' || ($kh->trang_thai_xuat_ban ?? '') === 'cong_khai' || ($kh->trang_thai_xuat_ban ?? '') === '1')
-                                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 text-xs fw-semibold">
+                                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1 text-xs fw-semibold">
                                                             <i class="fa-solid fa-circle-check me-1"></i> Đã xuất bản
                                                         </span>
                                                     @else
-                                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2.5 py-1 text-xs fw-semibold">
+                                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2.5 py-1 text-xs fw-semibold">
                                                             <i class="fa-solid fa-clock-rotate-left me-1"></i> Chờ duyệt
                                                         </span>
                                                     @endif
@@ -892,29 +405,17 @@
                          aria-labelledby="btn-tab-de-thi">
 
                         {{-- Tiêu đề Tab --}}
-                        <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
-                            <div>
-                                <h4 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
-                                    <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i> Giám Sát Đề Thi Trắc Nghiệm AI
-                                </h4>
-                                <p class="text-muted small mb-0">Quản lý chất lượng câu hỏi sinh tự động từ Gemini AI, thi thử nghiệm và xóa đề thi lỗi.</p>
-                            </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <span class="badge badge-header-indigo shadow-sm">
-                                    <i class="fa-solid fa-brain me-1.5 text-primary"></i> {{ number_format($tongSoCauHoi) }} câu hỏi
-                                </span>
-                                <span class="badge badge-header-emerald shadow-sm">
-                                    <i class="fa-solid fa-chart-line me-1.5 text-success"></i> {{ number_format($tongSoLuotThi) }} lượt thi
-                                </span>
-                            </div>
-                        </div>
+                        <x-dash.page-header tag="h2" title="Giám sát đề thi trắc nghiệm AI" text="Quản lý chất lượng câu hỏi sinh tự động từ Gemini AI, thi thử nghiệm và xóa đề thi lỗi.">
+<span class="dash-num">{{ number_format($tongSoCauHoi) }} câu hỏi</span>
+                            <span class="dash-num">{{ number_format($tongSoLuotThi) }} lượt thi</span>
+                        </x-dash.page-header>
 
                         {{-- Bảng Toàn Bộ Đề Thi AI --}}
-                        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+                        <div class="card border-0 rounded-4 overflow-hidden mb-4">
                             <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
                                 <div>
                                     <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-                                        <i class="fa-solid fa-list-ol text-primary"></i> Toàn Bộ Đề Thi Trong Hệ Thống
+                                        <i class="fa-solid fa-list-ol text-secondary"></i> Toàn bộ đề thi trong hệ thống
                                     </h6>
                                     <span class="text-muted text-xs">Soi chi tiết từng phương án câu hỏi hoặc dọn dẹp các đề thi trùng lặp.</span>
                                 </div>
@@ -922,7 +423,7 @@
                             </div>
                             <div class="table-responsive">
                                 <table class="table table-hover align-middle mb-0">
-                                    <thead class="table-light text-muted text-xs text-uppercase fw-semibold">
+                                    <thead class="table-light">
                                         <tr>
                                             <th class="ps-4" style="width: 70px;">ID</th>
                                             <th>Tên đề thi trắc nghiệm</th>
@@ -938,8 +439,17 @@
                                             <tr>
                                                 <td class="ps-4 fw-semibold text-muted text-xs">#{{ $dt->id_de_thi }}</td>
                                                 <td>
-                                                    <div class="fw-bold text-dark mb-0.5">
-                                                        {{ $dt->tieu_de_de_thi }}
+                                                    <div class="fw-bold text-dark mb-0.5 d-flex align-items-center gap-1.5 flex-wrap">
+                                                        <span>{{ $dt->tieu_de_de_thi }}</span>
+                                                        @if(($dt->loai_de_thi ?? 'chinh_thuc') === 'chinh_thuc')
+                                                            <span class="dash-tag">
+                                                                <i class="fa-solid fa-award me-1"></i>Đề chính thức
+                                                            </span>
+                                                        @else
+                                                            <span class="dash-tag dash-tag--warn">
+                                                                <i class="fa-solid fa-brain me-1"></i>Đề học viên tự ôn
+                                                            </span>
+                                                        @endif
                                                     </div>
                                                     <div class="text-muted text-xs">
                                                         Điểm đạt: <strong class="text-dark">{{ $dt->diem_so_qua_mon ?? 5 }}/{{ $dt->diem_so_toi_da ?? 10 }}</strong>
@@ -947,7 +457,7 @@
                                                 </td>
                                                 <td>
                                                     <div class="fw-semibold text-dark text-xs mb-0.5">
-                                                        <i class="fa-solid fa-book-bookmark text-indigo-500 me-1"></i>
+                                                        <i class="fa-solid fa-book-bookmark text-secondary me-1"></i>
                                                         {{ $dt->baiHoc->tieu_de_bai_hoc ?? 'Bài học liên kết' }}
                                                     </div>
                                                     <div class="text-muted text-xs">
@@ -961,12 +471,12 @@
                                                 </td>
                                                 <td>
                                                     <span class="badge-quiz-stat">
-                                                        <i class="fa-solid fa-list-check text-primary"></i> {{ $dt->danh_sach_cau_hoi_count ?? $dt->cau_hoi_count ?? ($dt->danhSachCauHoi ? $dt->danhSachCauHoi->count() : 0) }} câu
+                                                        <i class="fa-solid fa-list-check text-secondary"></i> {{ $dt->danh_sach_cau_hoi_count ?? $dt->cau_hoi_count ?? ($dt->danhSachCauHoi ? $dt->danhSachCauHoi->count() : 0) }} câu
                                                     </span>
                                                 </td>
                                                 <td>
                                                     <span class="badge-quiz-stat">
-                                                        <i class="fa-solid fa-user-check text-success"></i> {{ $dt->danh_sach_luot_lam_bai_count ?? $dt->luot_lam_bai_thi_count ?? $dt->luot_lam_bai_count ?? ($dt->danhSachLuotLamBai ? $dt->danhSachLuotLamBai->count() : 0) }} lượt
+                                                        <i class="fa-solid fa-user-check text-secondary"></i> {{ $dt->danh_sach_luot_lam_bai_count ?? $dt->luot_lam_bai_thi_count ?? $dt->luot_lam_bai_count ?? ($dt->danhSachLuotLamBai ? $dt->danhSachLuotLamBai->count() : 0) }} lượt
                                                     </span>
                                                 </td>
                                                 <td class="text-center">
@@ -995,7 +505,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="7" class="text-center py-4 text-muted small">
-                                                    Chưa có đề thi nào trong hệ thống.
+                                                    Chưa có đề thi nào. Đề thi xuất hiện khi giảng viên soạn hoặc sinh đề cho một bài học.
                                                 </td>
                                             </tr>
                                         @endforelse
@@ -1016,83 +526,35 @@
                          aria-labelledby="btn-tab-tai-khoan">
 
                         {{-- Tiêu đề Tab & Nút thêm người dùng --}}
-                        <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
-                            <div>
-                                <h4 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
-                                    <i class="fa-solid fa-users-gear text-info"></i> Quản Lý Tài Khoản & Phân Quyền
-                                </h4>
-                                <p class="text-muted small mb-0">Quản trị người dùng, phân quyền vai trò (Admin / Giảng viên / Học viên) và giám sát trạng thái tài khoản.</p>
-                            </div>
-                            <div>
-                                <button type="button" class="btn btn-primary rounded-pill px-3.5 py-2 btn-sm fw-semibold shadow-sm d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalThemTaiKhoan">
-                                    <i class="fa-solid fa-user-plus"></i>
-                                    <span>Thêm tài khoản mới</span>
-                                </button>
-                            </div>
-                        </div>
+                        <x-dash.page-header tag="h2" title="Quản lý tài khoản và phân quyền" text="Quản trị người dùng, phân quyền vai trò (Admin / Giảng viên / Học viên) và giám sát trạng thái tài khoản.">
+<button type="button" class="btn btn-primary px-3.5 py-2 btn-sm fw-semibold d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalThemTaiKhoan">
+                            <i class="fa-solid fa-user-plus"></i>
+                            <span>Thêm tài khoản mới</span>
+                            </button>
+                        </x-dash.page-header>
 
-                        {{-- 4 Thẻ Phân Quyền Nhanh --}}
+                        {{-- 4 thẻ đếm tài khoản theo vai trò --}}
                         <div class="row g-3 mb-4">
-                            <div class="col-sm-6 col-md-3">
-                                <div class="p-3 bg-white border rounded-4 d-flex align-items-center justify-content-between">
-                                    <div>
-                                        <div class="text-muted text-xs fw-semibold">Tổng người dùng</div>
-                                        <div class="fs-4 fw-bold text-dark mt-0.5">{{ $danhSachTaiKhoan->count() }}</div>
-                                    </div>
-                                    <div class="rounded-3 p-2.5 bg-primary-subtle text-primary fs-5">
-                                        <i class="fa-solid fa-users"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-sm-6 col-md-3">
-                                <div class="p-3 bg-white border rounded-4 d-flex align-items-center justify-content-between">
-                                    <div>
-                                        <div class="text-muted text-xs fw-semibold">Học viên</div>
-                                        <div class="fs-4 fw-bold text-success mt-0.5">{{ $soLuongHocVien }}</div>
-                                    </div>
-                                    <div class="rounded-3 p-2.5 bg-success-subtle text-success fs-5">
-                                        <i class="fa-solid fa-graduation-cap"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-sm-6 col-md-3">
-                                <div class="p-3 bg-white border rounded-4 d-flex align-items-center justify-content-between">
-                                    <div>
-                                        <div class="text-muted text-xs fw-semibold">Giảng viên</div>
-                                        <div class="fs-4 fw-bold text-info mt-0.5">{{ $soLuongGiangVien }}</div>
-                                    </div>
-                                    <div class="rounded-3 p-2.5 bg-info-subtle text-info fs-5">
-                                        <i class="fa-solid fa-chalkboard-user"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-sm-6 col-md-3">
-                                <div class="p-3 bg-white border rounded-4 d-flex align-items-center justify-content-between">
-                                    <div>
-                                        <div class="text-muted text-xs fw-semibold">Quản trị viên</div>
-                                        <div class="fs-4 fw-bold text-danger mt-0.5">{{ $soLuongAdmin }}</div>
-                                    </div>
-                                    <div class="rounded-3 p-2.5 bg-danger-subtle text-danger fs-5">
-                                        <i class="fa-solid fa-shield-halved"></i>
-                                    </div>
-                                </div>
-                            </div>
+                            <div class="col-sm-6 col-md-3"><x-dash.stat label="Tổng người dùng" :value="number_format($danhSachTaiKhoan->count())" /></div>
+                            <div class="col-sm-6 col-md-3"><x-dash.stat label="Học viên" :value="number_format($soLuongHocVien)" /></div>
+                            <div class="col-sm-6 col-md-3"><x-dash.stat label="Giảng viên" :value="number_format($soLuongGiangVien)" /></div>
+                            <div class="col-sm-6 col-md-3"><x-dash.stat label="Quản trị viên" :value="number_format($soLuongAdmin)" /></div>
                         </div>
 
                         {{-- Bộ lọc & Tìm kiếm tức thì qua JS (Client-side instant filter) --}}
-                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                        <div class="card border-0 rounded-4 mb-4">
                             <div class="card-body p-3">
                                 <div class="row g-2 align-items-center">
                                     <div class="col-md-7">
                                         <div class="input-group">
-                                            <span class="input-group-text bg-light border-end-0 rounded-start-pill text-muted ps-3">
+                                            <span class="input-group-text bg-light border-end-0 text-muted ps-3">
                                                 <i class="fa-solid fa-magnifying-glass"></i>
                                             </span>
-                                            <input type="text" id="userFilterInput" onkeyup="filterUserList()" class="form-control bg-light border-start-0 rounded-end-pill py-2 text-sm" placeholder="Tìm nhanh học viên, giảng viên theo họ tên hoặc email...">
+                                            <input type="text" id="userFilterInput" onkeyup="filterUserList()" class="form-control bg-light border-start-0 py-2 text-sm" placeholder="Tìm nhanh học viên, giảng viên theo họ tên hoặc email...">
                                         </div>
                                     </div>
                                     <div class="col-md-5">
-                                        <select id="userRoleFilterSelect" onchange="filterUserList()" class="form-select rounded-pill py-2 text-sm">
+                                        <select id="userRoleFilterSelect" onchange="filterUserList()" class="form-select py-2 text-sm">
                                             <option value="">-- Lọc theo tất cả vai trò --</option>
                                             <option value="1">Quản trị viên (Admin)</option>
                                             <option value="2">Giảng viên</option>
@@ -1103,11 +565,11 @@
                             </div>
                         </div>
 
-                        {{-- Bảng Danh Sách Toàn Bộ Người Dùng --}}
-                        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+                        {{-- Bảng Danh sách toàn bộ người dùng --}}
+                        <div class="card border-0 rounded-4 overflow-hidden mb-4">
                             <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
                                 <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-                                    <i class="fa-solid fa-address-book text-primary"></i> Danh Sách Toàn Bộ Người Dùng
+                                    <i class="fa-solid fa-address-book text-secondary"></i> Danh sách toàn bộ người dùng
                                 </h6>
                                 <span class="badge bg-light text-muted border px-2.5 py-1 text-xs" id="visibleUsersCount">
                                     {{ $danhSachTaiKhoan->count() }} tài khoản
@@ -1115,7 +577,7 @@
                             </div>
                             <div class="table-responsive">
                                 <table class="table table-hover align-middle mb-0">
-                                    <thead class="table-light text-muted text-xs text-uppercase fw-semibold">
+                                    <thead class="table-light">
                                         <tr>
                                             <th class="ps-4" style="width: 70px;">ID</th>
                                             <th>Người dùng</th>
@@ -1134,7 +596,7 @@
                                                 <td class="ps-4 fw-semibold text-muted text-xs">#{{ $u->id_nguoi_dung }}</td>
                                                 <td>
                                                     <div class="d-flex align-items-center gap-2.5">
-                                                        <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold shadow-sm" style="width: 36px; height: 36px; background: linear-gradient(135deg, #6366f1, #a855f7); font-size: 0.9rem; flex-shrink: 0;">
+                                                        <div class="dash-avatar" style="width: 36px; height: 36px;">
                                                             {{ mb_substr($u->ho_va_ten ?? 'U', 0, 1) }}
                                                         </div>
                                                         <div class="overflow-hidden">
@@ -1148,28 +610,28 @@
                                                     </div>
                                                 </td>
                                                 <td>
-                                                    <span class="text-muted font-monospace text-xs">{{ $u->dia_chi_email }}</span>
+                                                    <span class="text-muted text-xs">{{ $u->dia_chi_email }}</span>
                                                 </td>
                                                 <td>
                                                     @if ($u->id_phan_quyen == 1)
-                                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1 text-xs fw-semibold">
+                                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1 text-xs fw-semibold">
                                                             <i class="fa-solid fa-shield-halved me-1"></i> Quản trị viên
                                                         </span>
                                                     @elseif ($u->id_phan_quyen == 2)
-                                                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-2.5 py-1 text-xs fw-semibold">
+                                                        <span class="badge bg-info-subtle text-info border border-info-subtle px-2.5 py-1 text-xs fw-semibold">
                                                             <i class="fa-solid fa-chalkboard-user me-1"></i> Giảng viên
                                                         </span>
                                                     @else
-                                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 text-xs fw-semibold">
+                                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1 text-xs fw-semibold">
                                                             <i class="fa-solid fa-graduation-cap me-1"></i> Học viên
                                                         </span>
                                                     @endif
                                                 </td>
                                                 <td>
                                                     @if (($u->trang_thai_tai_khoan ?? 'kich_hoat') === 'kich_hoat')
-                                                        <span class="badge bg-success text-white rounded-pill px-2 py-0.5 text-xs">Kích hoạt</span>
+                                                        <span class="badge bg-success text-white px-2 py-0.5 text-xs">Kích hoạt</span>
                                                     @else
-                                                        <span class="badge bg-secondary text-white rounded-pill px-2 py-0.5 text-xs">Tạm khóa</span>
+                                                        <span class="badge bg-secondary text-white px-2 py-0.5 text-xs">Tạm khóa</span>
                                                     @endif
                                                 </td>
                                                 <td class="text-center">
@@ -1227,10 +689,10 @@
 {{-- 1. Modal Thêm danh mục mới --}}
 <div class="modal fade" id="modalThemDanhMuc" tabindex="-1" aria-labelledby="modalThemDanhMucLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-4 border-0 shadow">
+        <div class="modal-content rounded-4 border-0">
             <div class="modal-header border-bottom py-3">
                 <h6 class="modal-title fw-bold text-dark" id="modalThemDanhMucLabel">
-                    <i class="fa-solid fa-folder-plus text-primary me-2"></i> Thêm Danh Mục Khóa Học Mới
+                    <i class="fa-solid fa-folder-plus text-secondary me-2"></i> Thêm danh mục khóa học mới
                 </h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -1252,8 +714,8 @@
                     </div>
                 </div>
                 <div class="modal-footer border-top py-2.5 px-4 bg-light rounded-bottom-4">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 text-sm" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn btn-primary rounded-pill px-4 py-1.5 text-sm fw-semibold">
+                    <button type="button" class="btn btn-outline-secondary px-3 py-1.5 text-sm" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary px-4 py-1.5 text-sm fw-semibold">
                         <i class="fa-solid fa-check me-1"></i> Lưu danh mục
                     </button>
                 </div>
@@ -1266,7 +728,7 @@
 @foreach ($danhSachDanhMuc as $dm)
     <div class="modal fade" id="modalSuaDanhMuc_{{ $dm->id_danh_muc }}" tabindex="-1" aria-labelledby="modalSuaDanhMucLabel_{{ $dm->id_danh_muc }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-content rounded-4 border-0">
                 <div class="modal-header border-bottom py-3">
                     <h6 class="modal-title fw-bold text-dark text-truncate pe-2" id="modalSuaDanhMucLabel_{{ $dm->id_danh_muc }}">
                         <i class="bi bi-pencil-square text-warning me-2"></i> Chỉnh sửa danh mục: {{ $dm->ten_danh_muc }}
@@ -1284,7 +746,7 @@
                             <label class="form-label fw-bold">Hình ảnh đại diện danh mục</label>
                             @if($dm->hinh_anh && file_exists(public_path($dm->hinh_anh)))
                                 <div class="mb-2">
-                                    <img src="{{ asset($dm->hinh_anh) }}" alt="{{ $dm->ten_danh_muc }}" class="rounded-3 border shadow-xs" style="width: 80px; height: 80px; object-fit: cover;">
+                                    <img src="{{ asset($dm->hinh_anh) }}" alt="{{ $dm->ten_danh_muc }}" class="rounded-3 border" style="width: 80px; height: 80px; object-fit: cover;">
                                 </div>
                             @endif
                             <input type="file" name="hinh_anh" class="form-control" accept="image/*">
@@ -1296,8 +758,8 @@
                         </div>
                     </div>
                     <div class="modal-footer border-top py-2.5 px-4 bg-light rounded-bottom-4">
-                        <button type="button" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 text-sm" data-bs-dismiss="modal">Hủy</button>
-                        <button type="submit" class="btn btn-primary rounded-pill px-4 py-1.5 text-sm fw-semibold">
+                        <button type="button" class="btn btn-outline-secondary px-3 py-1.5 text-sm" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary px-4 py-1.5 text-sm fw-semibold">
                             <i class="fa-solid fa-floppy-disk me-1"></i> Lưu thay đổi
                         </button>
                     </div>
@@ -1310,10 +772,10 @@
 {{-- 2. Modal Thêm tài khoản mới --}}
 <div class="modal fade" id="modalThemTaiKhoan" tabindex="-1" aria-labelledby="modalThemTaiKhoanLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-4 border-0 shadow">
+        <div class="modal-content rounded-4 border-0">
             <div class="modal-header border-bottom py-3">
                 <h6 class="modal-title fw-bold text-dark" id="modalThemTaiKhoanLabel">
-                    <i class="fa-solid fa-user-plus text-primary me-2"></i> Thêm Tài Khoản Người Dùng Mới
+                    <i class="fa-solid fa-user-plus text-secondary me-2"></i> Thêm tài khoản người dùng mới
                 </h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -1349,8 +811,8 @@
                     </div>
                 </div>
                 <div class="modal-footer border-top py-2.5 px-4 bg-light rounded-bottom-4">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 text-sm" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn btn-primary rounded-pill px-4 py-1.5 text-sm fw-semibold">
+                    <button type="button" class="btn btn-outline-secondary px-3 py-1.5 text-sm" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary px-4 py-1.5 text-sm fw-semibold">
                         <i class="fa-solid fa-user-check me-1"></i> Tạo tài khoản
                     </button>
                 </div>
@@ -1363,10 +825,10 @@
 @foreach ($danhSachTaiKhoan as $u)
     <div class="modal fade" id="modalEditRole{{ $u->id_nguoi_dung }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-content rounded-4 border-0">
                 <div class="modal-header border-bottom py-3">
                     <h6 class="modal-title fw-bold text-dark">
-                        <i class="fa-solid fa-user-pen text-primary me-2"></i> Phân Quyền: {{ $u->ho_va_ten }}
+                        <i class="fa-solid fa-user-pen text-secondary me-2"></i> Phân quyền: {{ $u->ho_va_ten }}
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -1375,7 +837,7 @@
                     <div class="modal-body p-4">
                         <div class="p-3 rounded-3 bg-light mb-3">
                             <div class="small fw-semibold text-dark">{{ $u->ho_va_ten }}</div>
-                            <div class="text-xs text-muted font-monospace">{{ $u->dia_chi_email }}</div>
+                            <div class="text-xs text-muted">{{ $u->dia_chi_email }}</div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold text-dark text-sm">Vai trò phân quyền</label>
@@ -1386,7 +848,7 @@
                             </select>
                             @if ($u->id_nguoi_dung === Auth::id())
                                 <small class="text-muted text-xs mt-1 d-block">
-                                    <i class="fa-solid fa-circle-info text-info me-1"></i> Bạn không thể tự thay đổi vai trò của chính mình.
+                                    <i class="fa-solid fa-circle-info text-secondary me-1"></i> Bạn không thể tự thay đổi vai trò của chính mình.
                                 </small>
                             @endif
                         </div>
@@ -1399,8 +861,8 @@
                         </div>
                     </div>
                     <div class="modal-footer border-top py-2.5 px-4 bg-light rounded-bottom-4">
-                        <button type="button" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 text-sm" data-bs-dismiss="modal">Đóng</button>
-                        <button type="submit" class="btn btn-primary rounded-pill px-4 py-1.5 text-sm fw-semibold">
+                        <button type="button" class="btn btn-outline-secondary px-3 py-1.5 text-sm" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-primary px-4 py-1.5 text-sm fw-semibold">
                             <i class="fa-solid fa-floppy-disk me-1"></i> Lưu thay đổi
                         </button>
                     </div>
@@ -1415,10 +877,10 @@
     @if ($u->id_phan_quyen != 1)
         <div class="modal fade" id="modalResetPassword{{ $u->id_nguoi_dung }}" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-content rounded-4 border-0">
                     <div class="modal-header border-bottom py-3 px-4">
                         <h6 class="modal-title fw-bold text-dark d-flex align-items-center gap-2">
-                            <i class="fa-solid fa-key text-warning"></i> Cấp Lại Mật Khẩu
+                            <i class="fa-solid fa-key text-secondary"></i> Cấp lại mật khẩu
                         </h6>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
@@ -1427,7 +889,7 @@
                         <div class="modal-body p-4">
                             <div class="p-3 rounded-3 bg-light mb-3">
                                 <div class="small fw-semibold text-dark">{{ $u->ho_va_ten }}</div>
-                                <div class="text-xs text-muted font-monospace">{{ $u->dia_chi_email }}</div>
+                                <div class="text-xs text-muted">{{ $u->dia_chi_email }}</div>
                                 <div class="mt-1">
                                     <span class="badge {{ $u->id_phan_quyen == 2 ? 'bg-info-subtle text-info' : 'bg-success-subtle text-success' }} text-xs">
                                         {{ $u->id_phan_quyen == 2 ? 'Giảng viên' : 'Học viên' }}
@@ -1436,7 +898,7 @@
                             </div>
 
                             <div class="alert alert-warning-subtle border border-warning-subtle text-dark p-2.5 rounded-3 mb-3 small d-flex align-items-start gap-2">
-                                <i class="fa-solid fa-shield-halved text-warning mt-0.5"></i>
+                                <i class="fa-solid fa-shield-halved text-secondary mt-0.5"></i>
                                 <div>Là Quản trị viên, bạn có quyền cấp lại mật khẩu mới trực tiếp mà không cần nhập mật khẩu cũ của người dùng.</div>
                             </div>
 
@@ -1451,8 +913,8 @@
                             </div>
                         </div>
                         <div class="modal-footer border-top py-2.5 px-4 bg-light rounded-bottom-4">
-                            <button type="button" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 text-sm" data-bs-dismiss="modal">Đóng</button>
-                            <button type="submit" class="btn btn-warning text-dark rounded-pill px-4 py-1.5 text-sm fw-semibold">
+                            <button type="button" class="btn btn-outline-secondary px-3 py-1.5 text-sm" data-bs-dismiss="modal">Đóng</button>
+                            <button type="submit" class="btn btn-warning text-dark px-4 py-1.5 text-sm fw-semibold">
                                 <i class="fa-solid fa-key me-1"></i> Cấp lại mật khẩu
                             </button>
                         </div>
@@ -1467,11 +929,11 @@
 @foreach ($tatCaDeThi as $dt)
     <div class="modal fade" id="modalDetailQuiz{{ $dt->id_de_thi }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-            <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-content rounded-4 border-0">
                 <div class="modal-header border-bottom py-3">
                     <div>
                         <h6 class="modal-title fw-bold text-dark mb-0.5">
-                            <i class="fa-solid fa-list-check text-indigo-600 me-2"></i> {{ $dt->tieu_de_de_thi }}
+                            <i class="fa-solid fa-list-check text-secondary me-2"></i> {{ $dt->tieu_de_de_thi }}
                         </h6>
                         <span class="text-muted text-xs">
                             {{ $dt->baiHoc->tieu_de_bai_hoc ?? 'Bài học' }} • {{ $dt->danhSachCauHoi->count() }} câu hỏi
@@ -1483,7 +945,7 @@
                     @forelse ($dt->danhSachCauHoi as $index => $cauHoi)
                         <div class="p-3.5 rounded-3 border bg-light-subtle mb-3">
                             <div class="d-flex align-items-center justify-content-between mb-2">
-                                <span class="badge bg-primary text-white rounded-pill px-2.5 py-1 text-xs fw-semibold">
+                                <span class="badge bg-primary text-white px-2.5 py-1 text-xs fw-semibold">
                                     Câu {{ $index + 1 }}
                                 </span>
                                 <span class="badge bg-light text-muted border text-xs">
@@ -1501,7 +963,7 @@
                                         <div class="p-2.5 rounded-3 border {{ $pa->la_dap_an_dung ? 'bg-success-subtle border-success text-success fw-bold' : 'bg-white text-dark' }} text-xs d-flex align-items-center justify-content-between">
                                             <span>{{ $pa->noi_dung_phuong_an }}</span>
                                             @if ($pa->la_dap_an_dung)
-                                                <i class="fa-solid fa-circle-check text-success"></i>
+                                                <i class="fa-solid fa-circle-check text-secondary"></i>
                                             @endif
                                         </div>
                                     </div>
@@ -1512,7 +974,7 @@
 
                             @if (!empty($cauHoi->giai_thich_dap_an))
                                 <div class="mt-2.5 pt-2 border-top text-xs text-muted">
-                                    <i class="fa-regular fa-lightbulb text-warning me-1"></i>
+                                    <i class="fa-regular fa-lightbulb text-secondary me-1"></i>
                                     <strong>Giải thích:</strong> {{ $cauHoi->giai_thich_dap_an }}
                                 </div>
                             @endif
@@ -1524,10 +986,10 @@
                     @endforelse
                 </div>
                 <div class="modal-footer border-top py-2.5 px-4 bg-light rounded-bottom-4">
-                    <a href="{{ route('quiz.take', $dt->id_de_thi) }}" target="_blank" class="btn btn-outline-success rounded-pill px-3 py-1.5 text-sm fw-medium">
+                    <a href="{{ route('quiz.take', $dt->id_de_thi) }}" target="_blank" class="btn btn-outline-success px-3 py-1.5 text-sm fw-medium">
                         <i class="fa-solid fa-play me-1"></i> Thi thử đề này
                     </a>
-                    <button type="button" class="btn btn-secondary rounded-pill px-3 py-1.5 text-sm" data-bs-dismiss="modal">Đóng</button>
+                    <button type="button" class="btn btn-secondary px-3 py-1.5 text-sm" data-bs-dismiss="modal">Đóng</button>
                 </div>
             </div>
         </div>
@@ -1538,10 +1000,10 @@
 @foreach ($danhSachKhoaHoc as $kh)
     <div class="modal fade" id="modalPhanCongGiangVien_{{ $kh->id_khoa_hoc }}" tabindex="-1" aria-labelledby="modalPhanCongLabel_{{ $kh->id_khoa_hoc }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-content rounded-4 border-0">
                 <div class="modal-header border-bottom py-3">
                     <h6 class="modal-title fw-bold text-dark text-truncate pe-2" id="modalPhanCongLabel_{{ $kh->id_khoa_hoc }}">
-                        <i class="fa-solid fa-user-tie text-primary me-2"></i> Phân công Giảng viên phụ trách: {{ $kh->tieu_de_khoa_hoc }}
+                        <i class="fa-solid fa-user-tie text-secondary me-2"></i> Phân công Giảng viên phụ trách: {{ $kh->tieu_de_khoa_hoc }}
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -1569,15 +1031,15 @@
                         </div>
 
                         <div class="alert alert-info-subtle border border-info-subtle rounded-3 p-2.5 text-xs text-dark d-flex align-items-start gap-2 mb-0">
-                            <i class="fa-solid fa-circle-info text-info mt-0.5"></i>
+                            <i class="fa-solid fa-circle-info text-secondary mt-0.5"></i>
                             <div>
                                 Giảng viên được phân công sẽ có đầy đủ quyền quản lý nội dung giáo trình, chương mục bài học và sinh đề thi AI cho khóa học này.
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer border-top py-2.5 px-4 bg-light rounded-bottom-4">
-                        <button type="button" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 text-sm" data-bs-dismiss="modal">Hủy</button>
-                        <button type="submit" class="btn btn-primary rounded-pill px-4 py-1.5 text-sm fw-semibold">
+                        <button type="button" class="btn btn-outline-secondary px-3 py-1.5 text-sm" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary px-4 py-1.5 text-sm fw-semibold">
                             <i class="fa-solid fa-check me-1"></i> Lưu phân công
                         </button>
                     </div>
@@ -1591,10 +1053,10 @@
 @foreach ($danhSachKhoaHoc as $kh)
     <div class="modal fade" id="modalSuaKhoaHocAdmin_{{ $kh->id_khoa_hoc }}" tabindex="-1" aria-labelledby="modalSuaKhoaHocAdminLabel_{{ $kh->id_khoa_hoc }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-content rounded-4 border-0">
                 <div class="modal-header border-bottom py-3">
                     <h6 class="modal-title fw-bold text-dark text-truncate pe-2" id="modalSuaKhoaHocAdminLabel_{{ $kh->id_khoa_hoc }}">
-                        <i class="fa-solid fa-pen-to-square text-primary me-2"></i> Chỉnh sửa khóa học: {{ $kh->tieu_de_khoa_hoc }}
+                        <i class="fa-solid fa-pen-to-square text-secondary me-2"></i> Chỉnh sửa khóa học: {{ $kh->tieu_de_khoa_hoc }}
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -1610,7 +1072,7 @@
                             <label class="form-label fw-bold">Hình ảnh đại diện khóa học</label>
                             @if($kh->hinh_anh && file_exists(public_path($kh->hinh_anh)))
                                 <div class="mb-2">
-                                    <img src="{{ asset($kh->hinh_anh) }}" alt="{{ $kh->tieu_de_khoa_hoc }}" class="rounded-3 border shadow-xs" style="width: 140px; height: 80px; object-fit: cover;">
+                                    <img src="{{ asset($kh->hinh_anh) }}" alt="{{ $kh->tieu_de_khoa_hoc }}" class="rounded-3 border" style="width: 140px; height: 80px; object-fit: cover;">
                                 </div>
                             @endif
                             <input type="file" name="hinh_anh" class="form-control" accept="image/*">
@@ -1640,8 +1102,8 @@
                         </div>
                     </div>
                     <div class="modal-footer border-top py-2.5 px-4 bg-light rounded-bottom-4">
-                        <button type="button" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 text-sm" data-bs-dismiss="modal">Hủy</button>
-                        <button type="submit" class="btn btn-primary rounded-pill px-4 py-1.5 text-sm fw-semibold">
+                        <button type="button" class="btn btn-outline-secondary px-3 py-1.5 text-sm" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary px-4 py-1.5 text-sm fw-semibold">
                             <i class="fa-solid fa-floppy-disk me-1"></i> Lưu thay đổi
                         </button>
                     </div>

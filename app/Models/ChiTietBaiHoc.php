@@ -37,6 +37,29 @@ class ChiTietBaiHoc extends Model
         return $this->hasMany(DeThiTracNghiem::class, 'id_bai_hoc', 'id_bai_hoc');
     }
 
+    // Đề thi chính thức của bài học (do Giảng viên/Admin tạo)
+    public function deThiChinhThuc()
+    {
+        return $this->hasOne(DeThiTracNghiem::class, 'id_bai_hoc', 'id_bai_hoc')
+            ->where(function ($q) {
+                $q->where('loai_de_thi', 'chinh_thuc')->orWhereNull('loai_de_thi');
+            })
+            ->latest('id_de_thi');
+    }
+
+    // Danh sách các đề ôn tập AI do học viên tự sinh
+    public function danhSachDeOnTap()
+    {
+        return $this->hasMany(DeThiTracNghiem::class, 'id_bai_hoc', 'id_bai_hoc')
+            ->where('loai_de_thi', 'on_tap_ca_nhan');
+    }
+
+    // Tiến độ học của bài học
+    public function danhSachTienDo()
+    {
+        return $this->hasMany(TienDoBaiHoc::class, 'id_bai_hoc', 'id_bai_hoc');
+    }
+
     // Đề thi trắc nghiệm gắn liền với bài học (1-1)
     public function deThi()
     {

@@ -55,6 +55,7 @@ class Phase5DatabaseIntegrityTest extends TestCase
             'ten_khoa_hoc' => 'Khoa Hoc Test Integrity',
             'id_danh_muc' => $this->category->id_danh_muc,
             'id_giang_vien_phu_trach' => $this->lecturer->id_nguoi_dung,
+            'trang_thai_xuat_ban' => 'xuat_ban',
             'trang_thai_mo_dang_ky' => 1,
         ]);
 

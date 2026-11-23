@@ -18,63 +18,94 @@ class HocVienController extends Controller
     /**
      * Bảng điều khiển học viên
      */
-    public function dashboard()
+    public function dashboard(Request $request)
     {
         $user = Auth::user();
+        $tuKhoa = trim($request->input('tu_khoa', ''));
+        $danhMucId = $request->input('danh_muc');
 
-        // Chỉ query và hiển thị những khóa học có trang_thai_mo_dang_ky == 1
-        $danhSachKhoaHoc = KhoaHoc::where('trang_thai_mo_dang_ky', 1)
-            ->with([
-                'giangVien',
-                'danhMuc',
-                'danhSachChuongMuc.danhSachBaiHoc.deThi' => function ($q) use ($user) {
-                    $q->where(function ($sub) use ($user) {
-                        $sub->whereHas('nguoiTao', function ($authorQ) {
-                            $authorQ->whereIn('id_phan_quyen', [1, 2]);
-                        })->orWhere('id_nguoi_tao', $user?->id_nguoi_dung ?? 0)
-                          ->orWhereNull('id_nguoi_tao');
-                    });
-                },
-                'danhSachChuongMuc.danhSachBaiHoc.deThiTracNghiem',
-                'danhSachChuongMuc.danhSachBaiHoc.danhSachDeThi' => function ($q) use ($user) {
-                    $q->where(function ($sub) use ($user) {
-                        $sub->whereHas('nguoiTao', function ($authorQ) {
-                            $authorQ->whereIn('id_phan_quyen', [1, 2]);
-                        })->orWhere('id_nguoi_tao', $user?->id_nguoi_dung ?? 0)
-                          ->orWhereNull('id_nguoi_tao');
-                    });
-                },
-            ])->get();
+        // Danh mục phục vụ bộ lọc tìm kiếm
+        $danhSachDanhMuc = \App\Models\DanhMucKhoaHoc::orderBy('thu_tu_hien_thi', 'asc')->get();
+
+        // Quan hệ eager load tối ưu
+        $withRelations = [
+            'giangVien',
+            'danhMuc',
+            'danhSachChuongMuc.danhSachBaiHoc.deThi' => function ($q) use ($user) {
+                $q->where(function ($sub) use ($user) {
+                    $sub->where('loai_de_thi', 'chinh_thuc')
+                      ->orWhereNull('loai_de_thi')
+                      ->orWhere('id_nguoi_tao', $user?->id_nguoi_dung ?? 0);
+                });
+            },
+            'danhSachChuongMuc.danhSachBaiHoc.deThiChinhThuc',
+            'danhSachChuongMuc.danhSachBaiHoc.danhSachDeThi' => function ($q) use ($user) {
+                $q->where(function ($sub) use ($user) {
+                    $sub->where('loai_de_thi', 'chinh_thuc')
+                      ->orWhereNull('loai_de_thi')
+                      ->orWhere('id_nguoi_tao', $user?->id_nguoi_dung ?? 0);
+                });
+            },
+        ];
 
         // Lấy danh sách ghi danh của học viên
         $danhSachGhiDanh = collect();
         $idKhoaHocDaDangKy = [];
+        $enrolledCourseIds = [];
         if ($user) {
             $danhSachGhiDanh = GhiDanhKhoaHoc::where('id_hoc_vien', $user->id_nguoi_dung)->get()->keyBy('id_khoa_hoc');
             $idKhoaHocDaDangKy = $danhSachGhiDanh->where('trang_thai_duyet', 1)->pluck('id_khoa_hoc')->toArray();
+            $enrolledCourseIds = $danhSachGhiDanh->pluck('id_khoa_hoc')->toArray();
         }
 
-        // Lọc bài học và xác định bài học đầu tiên hợp lệ theo điều kiện phân quyền:
-        foreach ($danhSachKhoaHoc as $khoaHoc) {
-            $ghiDanh = $danhSachGhiDanh->get($khoaHoc->id_khoa_hoc);
-            $trangThaiDuyet = $ghiDanh ? (int)$ghiDanh->trang_thai_duyet : null;
+        // 1. KHÓA HỌC CỦA TÔI: Tất cả khóa học học viên đã gửi yêu cầu hoặc đã được duyệt
+        $khoaHocCuaToi = collect();
+        if (!empty($enrolledCourseIds)) {
+            $khoaHocCuaToi = KhoaHoc::whereIn('id_khoa_hoc', $enrolledCourseIds)
+                ->with($withRelations)
+                ->get();
 
-            $daDangKy = ($trangThaiDuyet === 1)
-                || ($user && (int)$user->id_phan_quyen === 1)
-                || ($user && (int)$user->id_phan_quyen === 2 && (
-                    (int)$khoaHoc->id_giang_vien_phu_trach === (int)$user->id_nguoi_dung ||
-                    (int)($khoaHoc->id_nguoi_tao ?? 0) === (int)$user->id_nguoi_dung
-                ));
-
-            $khoaHoc->da_dang_ky = $daDangKy;
-            $khoaHoc->trang_thai_duyet = $trangThaiDuyet;
-
-            // Bài học đầu tiên của khóa học (phục vụ nút Vào học ngay khi đã được phê duyệt)
-            $khoaHoc->bai_hoc_dau_tien = $khoaHoc->danhSachChuongMuc
-                ->pluck('danhSachBaiHoc')
-                ->flatten()
-                ->first();
+            foreach ($khoaHocCuaToi as $kh) {
+                $ghiDanh = $danhSachGhiDanh->get($kh->id_khoa_hoc);
+                $trangThaiDuyet = $ghiDanh ? (int)$ghiDanh->trang_thai_duyet : null;
+                $kh->da_dang_ky = true;
+                $kh->trang_thai_duyet = $trangThaiDuyet;
+                $kh->phan_tram_hoan_thanh = $ghiDanh ? (float)$ghiDanh->phan_tram_hoan_thanh : 0;
+                $kh->bai_hoc_dau_tien = $kh->danhSachChuongMuc?->pluck('danhSachBaiHoc')->flatten()->first();
+            }
         }
+
+        // 2. KHÁM PHÁ KHÓA HỌC MỚI: Thỏa mãn ĐỒNG THỜI trang_thai_xuat_ban = 'xuat_ban' và trang_thai_mo_dang_ky = 1
+        // Và học viên CHƯA đăng ký
+        $khamPhaQuery = KhoaHoc::where('trang_thai_xuat_ban', 'xuat_ban')
+            ->where('trang_thai_mo_dang_ky', 1);
+
+        if (!empty($enrolledCourseIds)) {
+            $khamPhaQuery->whereNotIn('id_khoa_hoc', $enrolledCourseIds);
+        }
+
+        if (!empty($tuKhoa)) {
+            $khamPhaQuery->where(function ($q) use ($tuKhoa) {
+                $q->where('tieu_de_khoa_hoc', 'like', "%{$tuKhoa}%")
+                  ->orWhere('mo_ta_ngan_gon', 'like', "%{$tuKhoa}%");
+            });
+        }
+
+        if (!empty($danhMucId)) {
+            $khamPhaQuery->where('id_danh_muc', $danhMucId);
+        }
+
+        $khoaHocKhamPha = $khamPhaQuery->with($withRelations)->orderByDesc('id_khoa_hoc')->get();
+
+        foreach ($khoaHocKhamPha as $kh) {
+            $kh->da_dang_ky = false;
+            $kh->trang_thai_duyet = null;
+            $kh->phan_tram_hoan_thanh = 0;
+            $kh->bai_hoc_dau_tien = $kh->danhSachChuongMuc?->pluck('danhSachBaiHoc')->flatten()->first();
+        }
+
+        // Danh sách tổng hợp giữ tính tương thích ngược
+        $danhSachKhoaHoc = $khoaHocCuaToi->concat($khoaHocKhamPha);
 
         // Thống kê số lần học viên đã tạo đề thi AI cho từng bài học
         $soLanTaoDeTheoBaiHoc = [];
@@ -86,7 +117,17 @@ class HocVienController extends Controller
                 ->toArray();
         }
 
-        return view('hoc_vien.tong_quan', compact('user', 'danhSachKhoaHoc', 'idKhoaHocDaDangKy', 'soLanTaoDeTheoBaiHoc'));
+        return view('hoc_vien.tong_quan', compact(
+            'user',
+            'khoaHocCuaToi',
+            'khoaHocKhamPha',
+            'danhSachKhoaHoc',
+            'danhSachDanhMuc',
+            'tuKhoa',
+            'danhMucId',
+            'idKhoaHocDaDangKy',
+            'soLanTaoDeTheoBaiHoc'
+        ));
     }
 
     /**
@@ -190,9 +231,9 @@ class HocVienController extends Controller
 
         $khoaHoc = KhoaHoc::findOrFail($id);
 
-        if ((int)($khoaHoc->trang_thai_mo_dang_ky ?? 1) !== 1) {
+        if ($khoaHoc->trang_thai_xuat_ban !== 'xuat_ban' || (int)($khoaHoc->trang_thai_mo_dang_ky ?? 1) !== 1) {
             return redirect()->route('hoc_vien.tong_quan')
-                ->with('error', 'Khóa học này hiện đang đóng đăng ký.');
+                ->with('error', 'Khóa học này hiện chưa xuất bản hoặc đang đóng đăng ký.');
         }
 
         return DB::transaction(function () use ($user, $khoaHoc) {
@@ -270,6 +311,82 @@ class HocVienController extends Controller
         }
 
         return back()->with('error', 'Tệp tin tài liệu không tồn tại trên hệ thống.');
+    }
+
+    /**
+     * Học viên bấm nút Đánh dấu hoàn thành bài học
+     */
+    public function hoanThanhBaiHoc(Request $request, $id)
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        $baiHoc = ChiTietBaiHoc::with('chuongMuc.khoaHoc')->findOrFail($id);
+
+        if (!$this->kiemTraQuyenBaiHoc($user, $baiHoc)) {
+            return redirect()->route('hoc_vien.tong_quan')
+                ->with('error', 'Bạn chưa được duyệt tham gia khóa học này!');
+        }
+
+        $this->capNhatTienDoHocTap($user->id_nguoi_dung, $baiHoc);
+
+        return back()->with('success', 'Đã đánh dấu hoàn thành bài học "' . $baiHoc->tieu_de_bai_hoc . '"!');
+    }
+
+    /**
+     * Logic tính toán và cập nhật tiến độ hoàn thành khóa học (%)
+     */
+    public function capNhatTienDoHocTap($idHocVien, ChiTietBaiHoc $baiHoc): ?GhiDanhKhoaHoc
+    {
+        $khoaHoc = $baiHoc->chuongMuc?->khoaHoc;
+        if (!$khoaHoc) {
+            return null;
+        }
+
+        $ghiDanh = GhiDanhKhoaHoc::where('id_hoc_vien', $idHocVien)
+            ->where('id_khoa_hoc', $khoaHoc->id_khoa_hoc)
+            ->first();
+
+        if (!$ghiDanh) {
+            return null;
+        }
+
+        // Lưu bản ghi vào bảng tien_do_bai_hoc
+        \App\Models\TienDoBaiHoc::updateOrCreate(
+            [
+                'id_ghi_danh' => $ghiDanh->id_ghi_danh,
+                'id_bai_hoc'  => $baiHoc->id_bai_hoc,
+            ],
+            [
+                'da_hoan_thanh'        => 1,
+                'thoi_diem_hoan_thanh' => Carbon::now(),
+            ]
+        );
+
+        // Đếm tổng số bài học của toàn bộ khóa học
+        $tongSoBaiHoc = ChiTietBaiHoc::whereHas('chuongMuc', function ($q) use ($khoaHoc) {
+            $q->where('id_khoa_hoc', $khoaHoc->id_khoa_hoc);
+        })->count();
+
+        // Đếm số bài học đã hoàn thành của học viên trong khóa
+        $soBaiDaXong = \App\Models\TienDoBaiHoc::where('id_ghi_danh', $ghiDanh->id_ghi_danh)
+            ->where('da_hoan_thanh', 1)
+            ->count();
+
+        $phanTram = ($tongSoBaiHoc > 0) ? min(100, round(($soBaiDaXong / $tongSoBaiHoc) * 100, 1)) : 100;
+        $ghiDanh->phan_tram_hoan_thanh = $phanTram;
+
+        if ($phanTram >= 100) {
+            $ghiDanh->trang_thai_khoa_hoc = 'hoan_thanh';
+            if (!$ghiDanh->ngay_hoan_thanh) {
+                $ghiDanh->ngay_hoan_thanh = Carbon::now();
+            }
+        }
+        $ghiDanh->save();
+
+        return $ghiDanh;
     }
 }
 

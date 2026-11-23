@@ -17,6 +17,7 @@ class DeThiTracNghiem extends Model
         'id_bai_hoc',
         'id_chi_tiet_bai_hoc',
         'id_nguoi_tao',
+        'loai_de_thi',
         'tieu_de_de_thi',
         'mo_ta_yeu_cau',
         'thoi_luong_lam_bai_phut',
@@ -26,6 +27,25 @@ class DeThiTracNghiem extends Model
         'cho_phep_xem_loi_giai',
         'trang_thai_mo_de',
     ];
+
+    // Scope lọc đề chính thức của giảng viên / hệ thống
+    public function scopeChinhThuc($query)
+    {
+        return $query->where(function ($q) {
+            $q->where('loai_de_thi', 'chinh_thuc')->orWhereNull('loai_de_thi');
+        });
+    }
+
+    // Scope lọc đề ôn tập cá nhân do học viên tự sinh
+    public function scopeOnTapCaNhan($query)
+    {
+        return $query->where('loai_de_thi', 'on_tap_ca_nhan');
+    }
+
+    public function getLaDeChinhThucAttribute(): bool
+    {
+        return ($this->loai_de_thi ?? 'chinh_thuc') === 'chinh_thuc';
+    }
 
     // Người tạo đề thi (Học viên hoặc Giảng viên/Admin)
     public function nguoiTao()

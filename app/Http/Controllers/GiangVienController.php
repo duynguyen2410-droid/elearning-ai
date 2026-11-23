@@ -51,8 +51,12 @@ class GiangVienController extends Controller
             ->get();
         $baiHocIds = $tatCaBaiHoc->pluck('id_bai_hoc');
 
-        // 2. Danh sách toàn bộ đề thi gắn với bài học của giảng viên
+        // 2. Danh sách toàn bộ đề thi CHÍNH THỨC gắn với bài học của giảng viên
         $danhSachDeThi = DeThiTracNghiem::whereIn('id_bai_hoc', $baiHocIds)
+            ->where(function ($q) {
+                $q->where('loai_de_thi', 'chinh_thuc')
+                  ->orWhereNull('loai_de_thi');
+            })
             ->with([
                 'baiHoc.chuongMuc.khoaHoc',
                 'danhSachCauHoi.danhSachPhuongAn'
@@ -178,10 +182,7 @@ class GiangVienController extends Controller
     {
         // Đảm bảo khóa học thuộc quyền sở hữu của Giảng viên này
         $khoaHoc = KhoaHoc::where('id_khoa_hoc', $id)
-            ->where(function ($q) {
-                $q->where('id_giang_vien_phu_trach', Auth::id())
-                  ->orWhere('id_nguoi_tao', Auth::id());
-            })
+            ->where('id_giang_vien_phu_trach', Auth::id())
             ->firstOrFail();
 
         $request->validate([
@@ -251,6 +252,70 @@ class GiangVienController extends Controller
         return redirect()->route('giang_vien.tong_quan', ['tab' => 'khoa-hoc'])
             ->with('active_tab', 'khoa-hoc')
             ->with('success', "Đã cập nhật thông tin khóa học '{$khoaHoc->tieu_de_khoa_hoc}' thành công!");
+    }
+
+    /**
+     * Giảng viên xóa khóa học của mình (chặn xóa nếu đã có học viên ghi danh)
+     */
+    public function xoaKhoaHoc($id)
+    {
+        $khoaHoc = KhoaHoc::where('id_khoa_hoc', $id)
+            ->where('id_giang_vien_phu_trach', Auth::id())
+            ->firstOrFail();
+
+        if (GhiDanhKhoaHoc::where('id_khoa_hoc', $id)->exists()) {
+            return redirect()->route('giang_vien.tong_quan', ['tab' => 'khoa-hoc'])
+                ->with('active_tab', 'khoa-hoc')
+                ->with('error', 'Không thể xóa khóa học đã có học viên ghi danh! Vui lòng chuyển sang trạng thái Tạm ẩn / Đóng đăng ký.');
+        }
+
+        try {
+            DB::transaction(function () use ($khoaHoc) {
+                $kid = $khoaHoc->id_khoa_hoc;
+                $chuongMucIds = ChuongMucBaiHoc::where('id_khoa_hoc', $kid)->pluck('id_chuong_muc');
+                $baiHocIds = ChiTietBaiHoc::whereIn('id_chuong_muc', $chuongMucIds)->pluck('id_bai_hoc');
+
+                if ($baiHocIds->isNotEmpty()) {
+                    $deThiIds = DeThiTracNghiem::whereIn('id_bai_hoc', $baiHocIds)->pluck('id_de_thi');
+                    if ($deThiIds->isNotEmpty()) {
+                        $cauHoiIds = CauHoiKiemTra::whereIn('id_de_thi', $deThiIds)->pluck('id_cau_hoi');
+                        $luotThiIds = LuotLamBaiThi::whereIn('id_de_thi', $deThiIds)->pluck('id_luot_lam_bai');
+
+                        if ($luotThiIds->isNotEmpty() || $cauHoiIds->isNotEmpty()) {
+                            ChiTietCauTraLoi::whereIn('id_luot_lam_bai', $luotThiIds)
+                                ->orWhereIn('id_cau_hoi', $cauHoiIds)
+                                ->delete();
+                        }
+
+                        if ($cauHoiIds->isNotEmpty()) {
+                            PhuongAnLuaChon::whereIn('id_cau_hoi', $cauHoiIds)->delete();
+                            CauHoiKiemTra::whereIn('id_cau_hoi', $cauHoiIds)->delete();
+                        }
+
+                        if ($luotThiIds->isNotEmpty()) {
+                            LuotLamBaiThi::whereIn('id_luot_lam_bai', $luotThiIds)->delete();
+                        }
+
+                        DeThiTracNghiem::whereIn('id_de_thi', $deThiIds)->delete();
+                    }
+
+                    DB::table('tien_do_bai_hoc')->whereIn('id_bai_hoc', $baiHocIds)->delete();
+                    DB::table('lich_su_tro_giang_ai')->whereIn('id_bai_hoc', $baiHocIds)->delete();
+                    ChiTietBaiHoc::whereIn('id_bai_hoc', $baiHocIds)->delete();
+                }
+
+                ChuongMucBaiHoc::where('id_khoa_hoc', $kid)->delete();
+                $khoaHoc->delete();
+            });
+
+            return redirect()->route('giang_vien.tong_quan', ['tab' => 'khoa-hoc'])
+                ->with('active_tab', 'khoa-hoc')
+                ->with('success', "Đã xóa khóa học thành công!");
+        } catch (\Throwable $e) {
+            return redirect()->route('giang_vien.tong_quan', ['tab' => 'khoa-hoc'])
+                ->with('active_tab', 'khoa-hoc')
+                ->with('error', 'Lỗi khi xóa khóa học: ' . $e->getMessage());
+        }
     }
 
     public function themChuong(Request $request, $id_khoa_hoc)
@@ -419,6 +484,17 @@ class GiangVienController extends Controller
             })
             ->firstOrFail();
 
+        // Chặn xóa nếu bài học đã có đề thi gắn với lượt làm bài của học viên
+        $deThiIds = DeThiTracNghiem::where(function ($q) use ($id) {
+            $q->where('id_bai_hoc', $id)->orWhere('id_chi_tiet_bai_hoc', $id);
+        })->pluck('id_de_thi');
+
+        if ($deThiIds->isNotEmpty() && LuotLamBaiThi::whereIn('id_de_thi', $deThiIds)->exists()) {
+            return redirect()->route('giang_vien.tong_quan', ['tab' => 'khoa-hoc'])
+                ->with('active_tab', 'khoa-hoc')
+                ->with('error', 'Không thể xóa bài học đã có đề thi với lượt làm bài của học viên!');
+        }
+
         try {
             DB::transaction(function () use ($baiHoc) {
                 $bhid = $baiHoc->id_bai_hoc;
@@ -499,10 +575,17 @@ class GiangVienController extends Controller
         $countSuccess = 0;
 
         DB::transaction(function () use ($request, $baiHoc, &$countSuccess) {
-            // Tìm hoặc tạo đề thi gắn với bài học này
-            $deThi = DeThiTracNghiem::where('id_bai_hoc', $baiHoc->id_bai_hoc)->first();
+            // Tìm hoặc tạo đề thi chính thức gắn với bài học này
+            $deThi = DeThiTracNghiem::where('id_bai_hoc', $baiHoc->id_bai_hoc)
+                ->where(function ($q) {
+                    $q->where('loai_de_thi', 'chinh_thuc')
+                      ->orWhereNull('loai_de_thi');
+                })
+                ->first();
 
             if ($deThi) {
+                $deThi->loai_de_thi = 'chinh_thuc';
+                $deThi->id_nguoi_tao = Auth::id();
                 if ($request->filled('tieu_de_de_thi')) {
                     $deThi->tieu_de_de_thi = trim($request->tieu_de_de_thi);
                 }
@@ -516,6 +599,9 @@ class GiangVienController extends Controller
             } else {
                 $deThi = DeThiTracNghiem::create([
                     'id_bai_hoc'              => $baiHoc->id_bai_hoc,
+                    'id_chi_tiet_bai_hoc'     => $baiHoc->id_bai_hoc,
+                    'id_nguoi_tao'            => Auth::id(),
+                    'loai_de_thi'             => 'chinh_thuc',
                     'tieu_de_de_thi'          => trim($request->tieu_de_de_thi),
                     'mo_ta_yeu_cau'           => 'Đề thi trắc nghiệm do Thầy/Cô trực tiếp biên soạn.',
                     'thoi_luong_lam_bai_phut' => $request->input('thoi_luong_lam_bai_phut', 15),
@@ -593,8 +679,11 @@ class GiangVienController extends Controller
 
         // 1. Tìm hoặc tạo đề thi gắn với bài học này
         $deThi = DeThiTracNghiem::firstOrCreate(
-            ['id_bai_hoc' => $baiHoc->id_bai_hoc],
+            ['id_bai_hoc' => $baiHoc->id_bai_hoc, 'loai_de_thi' => 'chinh_thuc'],
             [
+                'id_chi_tiet_bai_hoc'     => $baiHoc->id_bai_hoc,
+                'id_nguoi_tao'            => Auth::id(),
+                'loai_de_thi'             => 'chinh_thuc',
                 'tieu_de_de_thi'          => 'Đề trắc nghiệm AI: ' . $baiHoc->tieu_de_bai_hoc,
                 'mo_ta_yeu_cau'           => 'Bài kiểm tra tự động do Gemini AI sinh từ nội dung bài học.',
                 'thoi_luong_lam_bai_phut' => 15,
@@ -867,6 +956,13 @@ class GiangVienController extends Controller
                 $q->where('id_giang_vien_phu_trach', Auth::id());
             })
             ->firstOrFail();
+
+        // Chặn xóa cứng nếu đã có học viên nộp bài thi
+        if (LuotLamBaiThi::where('id_de_thi', $id)->exists()) {
+            return redirect()->route('giang_vien.tong_quan', ['tab' => 'de-thi'])
+                ->with('active_tab', 'de-thi')
+                ->with('error', 'Không thể xóa đề thi đã có học viên nộp bài! Hãy chuyển đề sang trạng thái Đóng đề (trang_thai_mo_de = 0).');
+        }
 
         try {
             DB::transaction(function () use ($deThi) {

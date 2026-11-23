@@ -8,6 +8,7 @@ use App\Http\Controllers\ThiTracNghiemController;
 use App\Http\Controllers\TroLyAiController;
 use App\Http\Controllers\QuanTriController;
 use App\Http\Controllers\GiangVienController;
+use App\Http\Controllers\TrangChuController;
 use Illuminate\Support\Facades\Auth;
 use App\Models\KhoaHoc;
 use App\Models\DeThiTracNghiem;
@@ -19,11 +20,8 @@ use App\Models\User;
 |--------------------------------------------------------------------------
 */
 
-// Trang chủ công khai
-Route::get('/', function () {
-    $danhSachKhoaHoc = KhoaHoc::with(['giangVien', 'danhMuc'])->take(6)->get();
-    return view('trang_chu', compact('danhSachKhoaHoc'));
-})->name('home');
+// Trang chủ công khai (tìm kiếm qua tham số ?q=)
+Route::get('/', [TrangChuController::class, 'index'])->name('home');
 
 // ==========================================
 // Nhóm Xác thực (Authentication - URL tiếng Việt kebab-case)
@@ -115,6 +113,7 @@ Route::middleware('auth')->group(function () {
         // Quản lý Khóa học & Giáo trình bài giảng
         Route::post('/khoa-hoc/them', [GiangVienController::class, 'themKhoaHoc'])->name('khoa_hoc.them');
         Route::post('/khoa-hoc/cap-nhat/{id}', [GiangVienController::class, 'capNhatKhoaHoc'])->name('khoa_hoc.cap_nhat');
+        Route::delete('/khoa-hoc/xoa/{id}', [GiangVienController::class, 'xoaKhoaHoc'])->name('khoa_hoc.xoa');
         Route::post('/khoa-hoc/{id}/them-chuong', [GiangVienController::class, 'themChuong'])->name('chuong.them');
         Route::post('/chuong/{id}/them-bai-hoc', [GiangVienController::class, 'themBaiHoc'])->name('bai_hoc.them');
         Route::post('/bai-hoc/cap-nhat/{id}', [GiangVienController::class, 'capNhatBaiHoc'])->name('bai_hoc.cap_nhat');
@@ -150,6 +149,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/bai-hoc/{id}', [HocVienController::class, 'showLesson'])->name('student.lesson.show');
         Route::get('/chi-tiet-bai-hoc/{id}', [HocVienController::class, 'showLesson'])->name('hoc_vien.chi_tiet_bai_hoc');
         Route::get('/bai-hoc/{id}/tai-lieu', [HocVienController::class, 'taiTaiLieuBaiHoc'])->name('bai_hoc.tai_tai_lieu');
+        Route::post('/bai-hoc/{id}/hoan-thanh', [HocVienController::class, 'hoanThanhBaiHoc'])->name('hoc_vien.bai_hoc.hoan_thanh');
 
         // Làm bài thi trắc nghiệm
         Route::get('/thi/{id}', [ThiTracNghiemController::class, 'take'])->name('quiz.take');

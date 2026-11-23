@@ -277,6 +277,7 @@ class AiTaoDeThiController extends Controller
                 'id_bai_hoc'              => $baiHoc->id_bai_hoc,
                 'id_chi_tiet_bai_hoc'     => $baiHoc->id_bai_hoc,
                 'id_nguoi_tao'            => $user->id_nguoi_dung,
+                'loai_de_thi'             => $isHocVien ? 'on_tap_ca_nhan' : 'chinh_thuc',
                 'tieu_de_de_thi'          => $tieuDeDeThi,
                 'mo_ta_yeu_cau'           => "Đề thi tự động gồm {$soLuong} câu hỏi do Trợ lý AI Gemini tạo theo yêu cầu.",
                 'thoi_luong_lam_bai_phut' => max(5, $soLuong * 2),
@@ -482,6 +483,14 @@ class AiTaoDeThiController extends Controller
                         'danh_gia_dung_sai'    => $item['ket_qua'] ? 1 : 0,
                     ]
                 );
+            }
+
+            // 7. Cập nhật tiến độ hoàn thành bài học nếu học viên đạt điểm qua môn đối với đề chính thức
+            if ((int)$user->id_phan_quyen === 3 && $diemSo >= (float)$deThi->diem_so_qua_mon && ($deThi->loai_de_thi ?? 'chinh_thuc') === 'chinh_thuc') {
+                $baiHoc = $deThi->baiHoc ?? ChiTietBaiHoc::with('chuongMuc.khoaHoc')->find($deThi->id_chi_tiet_bai_hoc ?? $deThi->id_bai_hoc);
+                if ($baiHoc) {
+                    app(HocVienController::class)->capNhatTienDoHocTap($user->id_nguoi_dung, $baiHoc);
+                }
             }
 
             return view('hoc_vien.ket_qua_thi', compact('diemSo', 'soCauDung', 'tongSoCau', 'chiTietKetQua', 'deThi', 'luotLamBai'));

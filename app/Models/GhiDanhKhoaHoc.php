@@ -32,4 +32,9 @@ class GhiDanhKhoaHoc extends Model
     {
         return $this->belongsTo(KhoaHoc::class, 'id_khoa_hoc', 'id_khoa_hoc');
     }
+
+    public function danhSachTienDo()
+    {
+        return $this->hasMany(TienDoBaiHoc::class, 'id_ghi_danh', 'id_ghi_danh');
+    }
 }

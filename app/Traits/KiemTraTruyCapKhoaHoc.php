@@ -90,10 +90,10 @@ trait KiemTraTruyCapKhoaHoc
             return true;
         }
 
-        // Nếu đề thi do học viên tự sinh bằng AI, chỉ riêng học viên tạo đề mới có quyền truy cập
-        if (!empty($deThi->id_nguoi_tao)) {
+        // Nếu đề thi là ôn tập cá nhân do học viên tự sinh, chỉ riêng học viên tạo đề mới có quyền truy cập
+        if ($deThi->loai_de_thi === 'on_tap_ca_nhan' || !empty($deThi->id_nguoi_tao)) {
             $nguoiTao = $deThi->nguoiTao;
-            if ($nguoiTao && (int) $nguoiTao->id_phan_quyen === 3) {
+            if ($deThi->loai_de_thi === 'on_tap_ca_nhan' || ($nguoiTao && (int) $nguoiTao->id_phan_quyen === 3)) {
                 if ((int) $user->id_phan_quyen === 3 && (int) $deThi->id_nguoi_tao !== (int) $user->id_nguoi_dung) {
                     return false;
                 }

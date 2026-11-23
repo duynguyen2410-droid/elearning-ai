@@ -677,10 +677,20 @@
 
                 {{-- Action Footer --}}
                 @php
-                    $quiz = $baiHoc->deThi ?? $baiHoc->deThiTracNghiem ?? ($baiHoc->danhSachDeThi ? $baiHoc->danhSachDeThi->first() : null);
+                    $quizChinhThuc = $baiHoc->deThiChinhThuc ?? ($baiHoc->deThi && ($baiHoc->deThi->loai_de_thi ?? 'chinh_thuc') === 'chinh_thuc' ? $baiHoc->deThi : null);
+                    $cacDeOnTap = $baiHoc->danhSachDeOnTap ? $baiHoc->danhSachDeOnTap->where('id_nguoi_tao', Auth::id()) : collect();
+
+                    // Tiến độ hoàn thành bài học
+                    $daHoanThanhBai = false;
+                    if (Auth::check() && isset($khoaHoc) && $khoaHoc) {
+                        $gd = \App\Models\GhiDanhKhoaHoc::where('id_hoc_vien', Auth::id())->where('id_khoa_hoc', $khoaHoc->id_khoa_hoc)->first();
+                        if ($gd) {
+                            $daHoanThanhBai = \App\Models\TienDoBaiHoc::where('id_ghi_danh', $gd->id_ghi_danh)->where('id_bai_hoc', $baiHoc->id_bai_hoc)->where('da_hoan_thanh', 1)->exists();
+                        }
+                    }
                 @endphp
 
-                <div class="lesson-action-footer">
+                <div class="lesson-action-footer flex-wrap gap-3">
                     {{-- Quay lại khóa học / Bàn làm việc --}}
                     @if(Auth::check() && Auth::user()->id_phan_quyen == 2)
                         <a href="{{ route('giang_vien.tong_quan') }}" class="btn-nav-course">
@@ -694,18 +704,60 @@
                         </a>
                     @endif
 
+                    {{-- Nút Đánh dấu hoàn thành bài học --}}
+                    @if(Auth::check() && Auth::user()->id_phan_quyen == 3)
+                        <div class="d-flex align-items-center">
+                            @if($daHoanThanhBai)
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-1.5 fs-7">
+                                    <i class="fa-solid fa-circle-check text-success"></i> Đã hoàn thành bài học
+                                </span>
+                            @else
+                                <form action="{{ route('hoc_vien.bai_hoc.hoan_thanh', $baiHoc->id_chi_tiet_bai_hoc ?? $baiHoc->id_bai_hoc) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-1.5 shadow-xs">
+                                        <i class="fa-solid fa-check"></i> Hoàn thành bài học
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                    @endif
+
                     {{-- Quiz Action Button --}}
-                    <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
                         @if (Auth::check() && Auth::user()->id_phan_quyen == 2)
                             <a href="{{ route('giang_vien.tong_quan', ['tab' => 'de-thi']) }}" class="btn-quiz-take-main" style="background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);">
                                 <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Quản lý đề thi bài này
                             </a>
-                        @elseif ($quiz)
-                            <a href="{{ route('quiz.take', $quiz->id_de_thi) }}" class="btn-quiz-take-main">
-                                <i class="fa-solid fa-file-pen"></i>
-                                Làm bài kiểm tra ngay
-                            </a>
                         @else
+                            {{-- 1. Đề thi chính thức của giảng viên --}}
+                            @if ($quizChinhThuc)
+                                <a href="{{ route('quiz.take', $quizChinhThuc->id_de_thi) }}" class="btn-quiz-take-main" title="Làm bài kiểm tra chính thức của giảng viên">
+                                    <i class="fa-solid fa-file-pen"></i>
+                                    Bài kiểm tra chính thức
+                                </a>
+                            @endif
+
+                            {{-- 2. Đề ôn tập AI của bạn (nếu có) --}}
+                            @if ($cacDeOnTap->isNotEmpty())
+                                <div class="dropdown d-inline-block">
+                                    <button class="btn btn-sm btn-outline-primary rounded-pill px-3 py-2 dropdown-toggle fw-semibold d-inline-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="fa-solid fa-brain text-primary"></i> Đề ôn tập AI của bạn ({{ $cacDeOnTap->count() }})
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 p-2">
+                                        <li class="dropdown-header small text-muted text-uppercase fw-bold">Danh sách đề AI đã tạo</li>
+                                        @foreach($cacDeOnTap as $dot)
+                                            <li>
+                                                <a class="dropdown-item py-2 px-3 rounded-2 small d-flex align-items-center justify-content-between gap-3" href="{{ route('quiz.take', $dot->id_de_thi) }}">
+                                                    <span><i class="fa-solid fa-file-lines me-2 text-primary"></i>{{ $dot->tieu_de_de_thi }}</span>
+                                                    <span class="badge bg-light text-dark border">{{ $dot->thoi_luong_lam_bai_phut }}p</span>
+                                                </a>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+
+                            {{-- 3. Nút Tạo Đề Thi AI --}}
                             <button
                                 type="button"
                                 class="btn-ai-generate-main"

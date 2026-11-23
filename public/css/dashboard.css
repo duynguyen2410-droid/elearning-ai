@@ -1,0 +1,149 @@
+/* EduMind AI — khuôn dashboard cho Quản trị viên, Giảng viên, Học viên.
+   Nạp SAU edumind-ui.css (dùng token của file đó). Tiền tố dash- cho component mới.
+   Mục lục: 1 Khung · 2 Sidebar · 3 Tiêu đề trang · 4 Thẻ thống kê · 5 Panel · 6 Bảng và danh sách
+            7 Tag, avatar, liên kết · 8 Lớp tương thích cho phần thân các tab cũ · 9 Học viên */
+
+/* ========== 1. Khung ========== */
+.dash-wrap { min-height: calc(100vh - 140px); padding-block: 24px 64px; background: var(--paper); color: var(--ink); }
+.dash-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start; }
+.dash-main { min-width: 0; }
+.dash-main .tab-pane { min-width: 0; }
+
+@media (max-width: 991.98px) {
+  .dash-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+
+/* ========== 2. Sidebar ========== */
+.dash-side {
+  position: sticky;
+  top: 80px;
+  z-index: 10;
+  width: 260px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.dash-side-user { display: flex; align-items: center; gap: 12px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.dash-side-who { min-width: 0; }
+.dash-side-name { margin: 0; overflow: hidden; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.dash-side-role { margin: 0; color: var(--ink-muted); font-size: .8125rem; }
+.dash-side-label { margin: 0 0 8px; padding-inline: 12px; color: var(--ink-muted); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+
+.dash-nav { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 2px; }
+.dash-nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  width: 100%;
+  padding: .5rem .75rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font-size: .9375rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.dash-nav-link:hover { background: var(--paper-2); }
+.dash-nav-link.active { background: var(--accent-weak); color: var(--accent); }
+.dash-nav-link.active::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; background: var(--accent); border-radius: 2px; }
+.dash-nav-icon { flex: 0 0 20px; width: 20px; color: var(--ink-muted); font-size: .9375rem; text-align: center; }
+.dash-nav-link.active .dash-nav-icon { color: var(--accent); }
+.dash-nav-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-nav-count { flex: 0 0 auto; color: var(--ink-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.dash-nav-link.active .dash-nav-count { color: var(--accent); }
+.dash-nav-count.is-alert { color: var(--danger); font-weight: 600; }
+
+.dash-side-link { display: inline-flex; align-items: center; gap: .5rem; margin: 16px 0 0 12px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink-muted); font-size: .8125rem; text-decoration: none; transition: color var(--dur-1) var(--ease); }
+.dash-side-link { width: calc(100% - 12px); }
+.dash-side-link:hover { color: var(--accent); }
+.dash-side-link i { font-size: .75rem; }
+
+@media (max-width: 991.98px) {
+  /* Dưới lg: thanh tab cuộn ngang, dùng được bằng bàn phím */
+  .dash-side { position: static; z-index: auto; width: 100%; padding: 8px; }
+  .dash-side-user, .dash-side-label, .dash-side-link { display: none; }
+  .dash-nav { flex-direction: row; gap: 4px; overflow-x: auto; scrollbar-width: thin; }
+  .dash-nav-link { flex: 0 0 auto; width: auto; white-space: nowrap; }
+  .dash-nav-link.active::before { top: auto; bottom: 0; left: 8px; right: 8px; width: auto; height: 2px; }
+}
+
+/* ========== 3. Tiêu đề trang ========== */
+.dash-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.dash-head-main { min-width: 0; }
+.dash-title { margin: 0; font-family: var(--font-serif); font-size: 1.375rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; }
+.dash-title--page { font-size: 1.875rem; line-height: 1.2; }
+.dash-head-text { margin: 4px 0 0; max-width: 62ch; color: var(--ink-muted); }
+.dash-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* ========== 4. Thẻ thống kê ========== */
+.dash-stat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--dur-2) var(--ease);
+}
+.dash-stat[onclick] { cursor: pointer; }
+.dash-stat:hover { border-color: var(--line-strong); }
+.dash-stat-label { margin: 0; color: var(--ink-muted); font-size: .8125rem; }
+.dash-stat-value { margin: 8px 0 0; font-family: var(--font-serif); font-size: 2.25rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dash-stat-hint { margin: 4px 0 0; color: var(--ink-muted); font-size: .875rem; }
+.dash-stat-action { margin-top: auto; padding-top: 16px; align-self: flex-start; }
+
+/* ========== 5. Panel ========== */
+.dash-panel, .card-panel { overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.dash-panel-head, .card-panel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 16px 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+.dash-panel-title { margin: 0; font-family: var(--font-sans); font-size: 1rem; font-weight: 600; line-height: 1.4; }
+.dash-panel-icon { margin-right: 6px; color: var(--ink-muted); font-size: 1rem; }
+.dash-panel-body { padding: 16px 20px; }
+
+/* ========== 6. Bảng và danh sách ========== */
+.dash-wrap .table > :not(caption) > * > * { padding: .75rem 1rem; }
+.dash-wrap .table > thead > tr > th { white-space: nowrap; }
+.dash-wrap .table-light { --bs-table-bg: var(--paper-2); }
+.dash-wrap .table tbody tr:last-child > * { border-bottom-width: 0; }
+
+.dash-empty { padding: 32px 20px; color: var(--ink-muted); text-align: center; }
+.dash-empty p { margin: 0; }
+.dash-empty .dash-link { margin-top: 8px; }
+
+.dash-list-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 8px; border-radius: 6px; }
+.dash-list-row:hover, .hover-bg:hover { background: var(--paper-2); }
+.dash-sub { color: var(--ink-muted); font-size: .8125rem; }
+
+/* Số liệu trong bảng: chữ thường căn số, không khung */
+.badge-quiz-stat, .dash-num { display: inline-flex; align-items: center; gap: 6px; padding: 0; background: transparent; border: 0; color: var(--ink-muted); font-size: .8125rem; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.badge-quiz-stat i { font-size: .75rem; }
+
+/* ========== 7. Tag, avatar, liên kết ========== */
+.dash-tag { display: inline-block; padding: 1px 8px; border-radius: 4px; background: var(--accent-weak); color: var(--accent); font-size: .75rem; font-weight: 500; line-height: 1.6; white-space: nowrap; }
+.dash-tag--warn { background: var(--warning-weak); color: var(--warning); }
+
+.dash-avatar { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-weak); color: var(--accent); font-size: .875rem; font-weight: 600; text-transform: uppercase; }
+.dash-avatar--lg { width: 44px; height: 44px; font-size: 1.125rem; }
+
+.dash-link { padding: 0; border: 0; background: none; color: var(--accent); font-size: .875rem; font-weight: 500; text-decoration: none; cursor: pointer; }
+.dash-link:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 3px; }
+.dash-meta-mail { color: var(--ink-muted); font-size: .8125rem; }
+
+.dash-ai { display: grid; gap: 8px; }
+.dash-ai-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: .875rem; }
+.dash-ai-row dt { margin: 0; color: var(--ink-muted); font-weight: 400; }
+.dash-ai-row dd { margin: 0; font-weight: 500; }
+
+/* ========== 8. Lớp tương thích cho phần thân các tab cũ ========== */
+.text-2xs { font-size: .6875rem; }
+.category-box-card { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); transition: border-color var(--dur-2) var(--ease); }
+.category-box-card:hover { border-color: var(--line-strong); }
+.category-box-card h6, .category-name-full { overflow: visible; text-overflow: clip; white-space: normal; word-break: break-word; overflow-wrap: break-word; }
+.dash-wrap .modal-title { font-family: var(--font-sans); }

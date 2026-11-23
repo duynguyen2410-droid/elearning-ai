@@ -589,6 +589,13 @@ class QuanTriController extends Controller
     {
         $khoaHoc = KhoaHoc::findOrFail($id);
 
+        // Chặn xóa cứng nếu đã có học viên đăng ký
+        if (\App\Models\GhiDanhKhoaHoc::where('id_khoa_hoc', $id)->exists()) {
+            return redirect()->route('quan_tri.tong_quan', ['tab' => 'khoa-hoc'])
+                ->with('active_tab', 'khoa-hoc')
+                ->with('error', 'Không thể xóa khóa học đã có học viên ghi danh! Vui lòng chuyển sang trạng thái Tạm ẩn / Đóng đăng ký.');
+        }
+
         try {
             DB::transaction(function () use ($khoaHoc) {
                 $kid = $khoaHoc->id_khoa_hoc;
@@ -666,6 +673,13 @@ class QuanTriController extends Controller
     public function xoaDeThi($id)
     {
         $deThi = DeThiTracNghiem::findOrFail($id);
+
+        // Chặn xóa cứng nếu đã có học viên nộp bài thi
+        if (LuotLamBaiThi::where('id_de_thi', $id)->exists()) {
+            return redirect()->route('quan_tri.tong_quan', ['tab' => 'de-thi'])
+                ->with('active_tab', 'de-thi')
+                ->with('error', 'Không thể xóa đề thi đã có học viên nộp bài! Hãy chuyển đề sang trạng thái Đóng đề (trang_thai_mo_de = 0).');
+        }
 
         try {
             DB::transaction(function () use ($deThi) {

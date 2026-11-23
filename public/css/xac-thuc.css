@@ -1,0 +1,44 @@
+/* Trang đăng nhập / đăng ký. Dựa trên token trong edumind-ui.css. */
+.xt-body { min-height: 100vh; display: flex; flex-direction: column; background: var(--paper); }
+
+.xt-top { border-bottom: 1px solid var(--line); background: var(--paper); }
+.xt-top-inner { height: 64px; padding-inline: 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.xt-back { color: var(--ink-muted); text-decoration: none; font-size: .9375rem; }
+.xt-back:hover { color: var(--ink); text-decoration: underline; }
+
+.xt-grid { flex: 1 0 auto; display: grid; grid-template-columns: 1fr; }
+.xt-main { display: flex; align-items: center; justify-content: center; padding: 32px 16px 48px; }
+.xt-card { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 28px 24px; }
+
+.xt-side { display: none; }
+
+.xt-card-title { font-size: 1.375rem; margin: 0 0 4px; }
+h1.xt-card-title { font-family: var(--font-serif); font-weight: 600; }
+h2.xt-card-title { font-family: var(--font-sans); font-weight: 600; }
+.xt-card-sub { color: var(--ink-muted); margin: 0 0 20px; font-size: .9375rem; }
+.xt-alerts .alert { margin-bottom: 16px; }
+
+.xt-field { margin-bottom: 16px; }
+.xt-field .invalid-feedback { display: block; margin-top: 6px; }
+.xt-hint { color: var(--ink-muted); font-size: .8125rem; margin-top: 6px; }
+.xt-pw { position: relative; }
+.xt-pw .form-control { padding-right: 76px; }
+.xt-pw-toggle { position: absolute; top: 4px; right: 4px; height: 32px; padding: 0 10px; border: 0; background: transparent; color: var(--accent); font-size: .8125rem; font-weight: 500; border-radius: var(--radius-sm); cursor: pointer; }
+.xt-pw-toggle:hover { background: var(--accent-weak); }
+
+.xt-submit { width: 100%; min-height: 44px; }
+.xt-switch { margin: 20px 0 0; text-align: center; color: var(--ink-muted); font-size: .9375rem; }
+.xt-switch a { font-weight: 500; }
+
+@media (min-width: 992px) {
+  .xt-grid { grid-template-columns: 5fr 7fr; }
+  .xt-side { display: flex; align-items: center; justify-content: flex-end; background: var(--paper-2); border-right: 1px solid var(--line); padding: 48px 56px; }
+  .xt-side-inner { max-width: 440px; width: 100%; }
+  .xt-side-title { font-size: clamp(1.9rem, 2.6vw, 2.5rem); line-height: 1.2; margin: 0 0 16px; }
+  .xt-side-lead { color: var(--ink-muted); margin: 0 0 24px; }
+  .xt-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .xt-points li { position: relative; padding-left: 20px; }
+  .xt-points li::before { content: ''; position: absolute; left: 0; top: .65em; width: 8px; height: 2px; background: var(--accent); }
+  .xt-main { padding: 48px 24px; }
+  .xt-card { padding: 32px; }
+}

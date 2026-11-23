@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "public/css/dashboard.css"
+        ],
+        "createdAt": "2026-11-23T02:18:17.082Z",
+        "reason": "user spec (Prompt 2 mục B): mục sidebar đang chọn có vạch trái 2px --accent; thanh 2px nằm trong nút bo 6px, không phải thẻ có viền một bên"
+      }
+    ]
+  }
+}

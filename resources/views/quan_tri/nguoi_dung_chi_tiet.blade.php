@@ -150,6 +150,26 @@
                 </x-dash.panel>
             </div>
 
+            {{-- Xóa tài khoản: chỉ khi không có dữ liệu liên quan --}}
+            <div class="col-12">
+                <x-dash.panel title="Xóa tài khoản" icon="fa-solid fa-trash-can" class="dash-danger-zone">
+                    @if ($laChinhMinh)
+                        <p class="mb-0 text-muted">Bạn không thể tự xóa tài khoản của chính mình.</p>
+                    @elseif (count($duLieuLienQuan) > 0)
+                        <p class="mb-2"><strong>Không thể xóa tài khoản này</strong> vì đã có dữ liệu liên quan:</p>
+                        <ul class="mb-2">
+                            @foreach ($duLieuLienQuan as $nhan => $so)
+                                <li>{{ number_format($so) }} {{ $nhan }}</li>
+                            @endforeach
+                        </ul>
+                        <p class="mb-0 text-muted">Hãy khóa tài khoản để người dùng không đăng nhập được mà vẫn giữ nguyên lịch sử học tập.</p>
+                    @else
+                        <p class="mb-3">Tài khoản chưa có dữ liệu liên quan nên có thể xóa. Thao tác này xóa vĩnh viễn và không hoàn tác được.</p>
+                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalXoaTaiKhoan">Xóa tài khoản</button>
+                    @endif
+                </x-dash.panel>
+            </div>
+
             {{-- Học viên: khóa đã ghi danh, lượt thi, sinh đề AI --}}
             @if ((int) $nguoiDung->id_phan_quyen === 3)
                 <div class="col-lg-6">
@@ -165,7 +185,7 @@
                                         <tr>
                                             <td class="ps-4">{{ $gd->khoaHoc->tieu_de_khoa_hoc ?? 'Khóa học đã xóa' }}</td>
                                             <td>
-                                                @php($tt = (int) $gd->trang_thai_duyet)
+                                                @php $tt = (int) $gd->trang_thai_duyet @endphp
                                                 <span class="dash-tag {{ $tt === 1 ? '' : ($tt === 2 ? 'dash-tag--danger' : 'dash-tag--warn') }}">{{ $tt === 1 ? 'Đã duyệt' : ($tt === 2 ? 'Từ chối' : 'Chờ duyệt') }}</span>
                                             </td>
                                             <td class="text-end pe-4 dash-num">{{ round((float) $gd->phan_tram_hoan_thanh) }}%</td>
@@ -306,6 +326,28 @@
         </form>
     </div>
 </div>
+
+@if (!$laChinhMinh && count($duLieuLienQuan) === 0)
+<div class="modal fade" id="modalXoaTaiKhoan" tabindex="-1" aria-labelledby="modalXoaTaiKhoanTieuDe" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="POST" action="{{ route('quan_tri.tai_khoan.xoa', $nguoiDung->id_nguoi_dung) }}">
+            @csrf
+            @method('DELETE')
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalXoaTaiKhoanTieuDe">Xóa tài khoản</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">Bạn sắp xóa vĩnh viễn tài khoản <strong>{{ $nguoiDung->ho_va_ten }}</strong> ({{ $nguoiDung->dia_chi_email }}). Không thể hoàn tác.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-danger">Xóa tài khoản</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
 
 @push('scripts')
 <script>

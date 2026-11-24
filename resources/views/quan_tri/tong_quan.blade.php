@@ -612,7 +612,7 @@
                                                 <td class="dash-meta-mail">{{ $u->dia_chi_email }}</td>
                                                 <td>{{ $u->tenVaiTro() }}</td>
                                                 <td>
-                                                    @php($ma = $u->trang_thai_tai_khoan ?? 'kich_hoat')
+                                                    @php $ma = $u->trang_thai_tai_khoan ?? 'kich_hoat' @endphp
                                                     <span class="dash-tag {{ $ma === 'kich_hoat' ? '' : ($ma === 'tam_khoa' ? 'dash-tag--warn' : 'dash-tag--danger') }}">{{ $u->tenTrangThai() }}</span>
                                                 </td>
                                                 <td class="dash-meta-mail">
@@ -639,6 +639,49 @@
                             </div>
                             @if ($danhSachTaiKhoan->hasPages())
                                 <div class="dash-pager">{{ $danhSachTaiKhoan->links('pagination::bootstrap-4') }}</div>
+                            @endif
+                        </x-dash.panel>
+
+                        {{-- Nhật ký quản trị: 20 thao tác gần nhất --}}
+                        <x-dash.panel title="Nhật ký quản trị" icon="fa-solid fa-clock-rotate-left" flush class="mt-4">
+                            <p class="dash-panel-sub">20 thao tác gần nhất lên tài khoản. Nhật ký không lưu mật khẩu.</p>
+                            @if ($nhatKy->isEmpty())
+                                <p class="dash-empty"><span>Chưa có thao tác nào được ghi lại.</span></p>
+                            @else
+                                <div class="table-responsive">
+                                    <table class="table align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th scope="col" class="ps-4">Thời điểm</th>
+                                                <th scope="col">Quản trị viên</th>
+                                                <th scope="col">Hành động</th>
+                                                <th scope="col">Tài khoản bị tác động</th>
+                                                <th scope="col" class="pe-4">Thay đổi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($nhatKy as $dong)
+                                                @php
+                                                    $cu = json_decode((string) $dong->gia_tri_cu, true) ?: [];
+                                                    $tenMuc = $tenTheoId[$dong->id_nguoi_bi_tac_dong] ?? ($cu['ho_va_ten'] ?? null);
+                                                @endphp
+                                                <tr>
+                                                    <td class="ps-4 dash-meta-mail">{{ \Carbon\Carbon::parse($dong->thoi_diem)->format('H:i d/m/Y') }}</td>
+                                                    <td>{{ $tenTheoId[$dong->id_quan_tri] ?? ('Tài khoản #' . $dong->id_quan_tri) }}</td>
+                                                    <td>{{ $dong->nhanHanhDong() }}</td>
+                                                    <td>
+                                                        @if (isset($tenTheoId[$dong->id_nguoi_bi_tac_dong]))
+                                                            <a class="dash-name-link" href="{{ route('quan_tri.nguoi_dung.chi_tiet', $dong->id_nguoi_bi_tac_dong) }}">{{ $tenMuc }}</a>
+                                                        @else
+                                                            {{ $tenMuc ?? 'Không rõ' }}@if ($dong->hanh_dong === 'xoa_tai_khoan') <span class="dash-sub">(đã xóa)</span>@endif
+                                                        @endif
+                                                    </td>
+                                                    <td class="pe-4 dash-meta-mail">{{ $dong->moTaThayDoi() ?: '—' }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
                             @endif
                         </x-dash.panel>
 
@@ -738,57 +781,52 @@
     </div>
 @endforeach
 
-{{-- 2. Modal Thêm tài khoản mới --}}
+{{-- 2. Modal Thêm tài khoản mới (mật khẩu tạm do hệ thống tạo, hiện một lần ở trang chi tiết) --}}
+@php
+    $moLaiThem = old('_form') === 'them_tai_khoan';
+    $vaiTroThem = $moLaiThem ? (int) old('id_phan_quyen', 3) : 3;
+@endphp
 <div class="modal fade" id="modalThemTaiKhoan" tabindex="-1" aria-labelledby="modalThemTaiKhoanLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-4 border-0">
-            <div class="modal-header border-bottom py-3">
-                <h6 class="modal-title fw-bold text-dark" id="modalThemTaiKhoanLabel">
-                    <i class="fa-solid fa-user-plus text-secondary me-2"></i> Thêm tài khoản người dùng mới
-                </h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <form class="modal-content" action="{{ route('quan_tri.tai_khoan.them') }}" method="POST" novalidate>
+            @csrf
+            <input type="hidden" name="_form" value="them_tai_khoan">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalThemTaiKhoanLabel">Thêm tài khoản</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
-            <form action="{{ route('quan_tri.tai_khoan.them') }}" method="POST">
-                @csrf
-                <div class="modal-body p-4">
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark text-sm">Họ và tên <span class="text-danger">*</span></label>
-                        <input type="text" name="ho_va_ten" class="form-control rounded-3" placeholder="Ví dụ: Nguyễn Văn A" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark text-sm">Địa chỉ Email <span class="text-danger">*</span></label>
-                        <input type="email" name="dia_chi_email" class="form-control rounded-3" placeholder="user@gmail.com" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark text-sm">Mật khẩu khởi tạo <span class="text-danger">*</span></label>
-                        <input type="password" name="mat_khau" class="form-control rounded-3" placeholder="Tối thiểu 6 ký tự" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark text-sm">Vai trò phân quyền <span class="text-danger">*</span></label>
-                        <select name="id_phan_quyen" class="form-select rounded-3" required>
-                            <option value="3" selected>Học viên (Học tập & Làm bài kiểm tra)</option>
-                            <option value="2">Giảng viên (Biên soạn bài học & khóa học)</option>
-                            <option value="1">Quản trị viên (Toàn quyền hệ thống)</option>
-                        </select>
-                    </div>
-                    <div class="mb-1">
-                        <label class="form-label fw-semibold text-dark text-sm">Trạng thái tài khoản</label>
-                        <select name="trang_thai_tai_khoan" class="form-select rounded-3">
-                            <option value="kich_hoat" selected>Kích hoạt ngay</option>
-                            <option value="khoa">Tạm khóa</option>
-                        </select>
-                    </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="themHoTen" class="form-label">Họ và tên</label>
+                    <input type="text" id="themHoTen" name="ho_va_ten" value="{{ $moLaiThem ? old('ho_va_ten') : '' }}" maxlength="150" class="form-control {{ $moLaiThem && $errors->has('ho_va_ten') ? 'is-invalid' : '' }}" placeholder="Ví dụ: Nguyễn Văn A" required>
+                    @if ($moLaiThem && $errors->has('ho_va_ten'))<div class="invalid-feedback">{{ $errors->first('ho_va_ten') }}</div>@endif
                 </div>
-                <div class="modal-footer border-top py-2.5 px-4 bg-light rounded-bottom-4">
-                    <button type="button" class="btn btn-outline-secondary px-3 py-1.5 text-sm" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn btn-primary px-4 py-1.5 text-sm fw-semibold">
-                        <i class="fa-solid fa-user-check me-1"></i> Tạo tài khoản
-                    </button>
+                <div class="mb-3">
+                    <label for="themEmail" class="form-label">Email</label>
+                    <input type="email" id="themEmail" name="dia_chi_email" value="{{ $moLaiThem ? old('dia_chi_email') : '' }}" maxlength="150" class="form-control {{ $moLaiThem && $errors->has('dia_chi_email') ? 'is-invalid' : '' }}" placeholder="ten@example.com" required>
+                    @if ($moLaiThem && $errors->has('dia_chi_email'))<div class="invalid-feedback">{{ $errors->first('dia_chi_email') }}</div>@endif
                 </div>
-            </form>
-        </div>
+                <div class="mb-3">
+                    <label for="themVaiTro" class="form-label">Vai trò</label>
+                    <select id="themVaiTro" name="id_phan_quyen" class="form-select" required>
+                        <option value="3" {{ $vaiTroThem === 3 ? 'selected' : '' }}>Học viên</option>
+                        <option value="2" {{ $vaiTroThem === 2 ? 'selected' : '' }}>Giảng viên</option>
+                    </select>
+                </div>
+                <p class="dash-note mb-0">Hệ thống tạo mật khẩu tạm và chỉ hiện một lần sau khi tạo. Tài khoản quản trị viên không tạo ở đây.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-primary">Tạo tài khoản</button>
+            </div>
+        </form>
     </div>
 </div>
+@if ($moLaiThem && $errors->any())
+    @push('scripts')
+    <script>document.addEventListener('DOMContentLoaded', function () { bootstrap.Modal.getOrCreateInstance(document.getElementById('modalThemTaiKhoan')).show(); });</script>
+    @endpush
+@endif
 
 {{-- 4. Modals Xem chi tiết câu hỏi cho từng đề thi AI --}}
 @foreach ($tatCaDeThi as $dt)

@@ -161,6 +161,15 @@ trait DungCsdlTam
             $t->longText('cau_tra_loi_tu_ai')->nullable();
             $t->timestamp('thoi_diem_hoi_dap')->nullable();
         });
+        Schema::create('nhat_ky_quan_tri', function (Blueprint $t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('id_quan_tri');
+            $t->unsignedBigInteger('id_nguoi_bi_tac_dong')->nullable();
+            $t->string('hanh_dong', 50);
+            $t->text('gia_tri_cu')->nullable();
+            $t->text('gia_tri_moi')->nullable();
+            $t->timestamp('thoi_diem')->nullable();
+        });
         Schema::create('tien_do_bai_hoc', function (Blueprint $t) {
             $t->increments('id_tien_do');
             $t->unsignedInteger('id_ghi_danh');

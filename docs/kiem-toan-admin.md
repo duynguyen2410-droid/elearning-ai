@@ -35,3 +35,24 @@ middleware `KiemTraQuanTri` / `KiemTraTaiKhoanKichHoat`, schema MySQL thật (ch
 - Giai đoạn 1: tab người dùng có tìm kiếm, lọc, phân trang 15; trang chi tiết; sửa thông tin cơ bản; ghi `thoi_diem_dang_nhap_cuoi` khi đăng nhập.
 - Giai đoạn 2: action riêng đổi vai trò và trạng thái (lý do khi khóa), reset mật khẩu tạm hiển thị một lần, các ràng buộc phía server, middleware trả 403.
 - Giai đoạn 3: tạo tài khoản bằng FormRequest, xóa an toàn, bảng và tab nhật ký quản trị.
+
+## 4. Kết quả sau khi sửa (cập nhật cuối Giai đoạn 3)
+
+| Mục | Trạng thái |
+|---|---|
+| Danh sách, tìm kiếm, lọc, phân trang 15 | Đã thêm (GĐ1) |
+| Trang chi tiết học viên / giảng viên, sửa thông tin cơ bản | Đã thêm (GĐ1) |
+| `thoi_diem_dang_nhap_cuoi` đúng ngữ nghĩa | Đã sửa: ghi khi đăng nhập, bảo toàn khi Admin sửa (`User::capNhatGiuDangNhapCuoi`) |
+| Đổi vai trò / trạng thái bằng action riêng, bắt buộc lý do khi khóa | Đã sửa (GĐ2), trạng thái chỉ nhận 3 giá trị |
+| Ràng buộc: không tự đổi/khóa/xóa mình, không hạ/khóa/xóa admin cuối cùng | Đã thêm (GĐ2–3, `RangBuocQuanTri`) |
+| Reset mật khẩu tạm hiện một lần, không ghi log | Đã sửa (GĐ2) |
+| Giảng viên/Học viên gọi route quan-tri | Đã sửa: 403 (kiểm tra bằng test quét toàn bộ route `quan-tri`) |
+| Tạo tài khoản bằng FormRequest, chỉ Giảng viên/Học viên, mật khẩu tạm | Đã sửa (GĐ3) |
+| Xóa tài khoản | Đã sửa: từ chối khi còn dữ liệu (khóa học, ghi danh, lượt thi, lịch sử AI, đề thi đã tạo) và gợi ý khóa; chỉ xóa cứng khi trống |
+| Nhật ký `nhat_ky_quan_tri` (migration, ghi 5 hành động, hiển thị 20 dòng) | Đã thêm (GĐ3); không lưu mật khẩu/mã băm |
+| Mass-assignment `id_phan_quyen` / `trang_thai_tai_khoan` | Rủi ro tiềm ẩn được ghi chú trong `User`; mọi form Admin dùng danh sách trường tường minh và có test chứng minh |
+
+Còn lại / giới hạn đã biết:
+- Cột `thoi_diem_dang_nhap_cuoi` của các tài khoản cũ vẫn mang giá trị "lần sửa cuối" cho tới khi họ đăng nhập lại.
+- Nhật ký không có khóa ngoại (chủ ý, để giữ truy vết sau khi xóa tài khoản).
+- View mồ côi `quan_tri/tai_khoan.blade.php`, `khoa_hoc.blade.php`, `de_thi.blade.php` không được route nào gọi; chưa xóa (ngoài phạm vi).

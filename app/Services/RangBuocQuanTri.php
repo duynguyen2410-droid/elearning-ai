@@ -63,4 +63,23 @@ class RangBuocQuanTri
 
         return implode('', $ky);
     }
+
+    /**
+     * Đếm dữ liệu gắn với tài khoản. Có bất kỳ mục nào > 0 thì không được xóa cứng (chỉ khóa).
+     * Gồm 4 bảng có khóa ngoại tới tai_khoan_nguoi_dung và đề thi do người này tạo (cột id_nguoi_tao không có khóa ngoại).
+     *
+     * @return array<string,int> nhãn tiếng Việt => số bản ghi (chỉ các mục > 0)
+     */
+    public static function duLieuLienQuan(int $idNguoiDung): array
+    {
+        $dem = [
+            'khóa học phụ trách'   => DB::table('khoa_hoc')->where('id_giang_vien_phu_trach', $idNguoiDung)->count(),
+            'lượt ghi danh'        => DB::table('ghi_danh_khoa_hoc')->where('id_hoc_vien', $idNguoiDung)->count(),
+            'lượt làm bài thi'     => DB::table('luot_lam_bai_thi')->where('id_hoc_vien', $idNguoiDung)->count(),
+            'lịch sử hỏi đáp AI'   => DB::table('lich_su_tro_giang_ai')->where('id_hoc_vien', $idNguoiDung)->count(),
+            'đề thi đã tạo'        => DB::table('de_thi_trac_nghiem')->where('id_nguoi_tao', $idNguoiDung)->count(),
+        ];
+
+        return array_filter($dem, fn ($n) => $n > 0);
+    }
 }

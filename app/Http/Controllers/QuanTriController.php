@@ -13,6 +13,7 @@ use App\Models\PhuongAnLuaChon;
 use App\Models\LuotLamBaiThi;
 use App\Models\ChiTietCauTraLoi;
 use App\Models\User;
+use App\Models\NhatKyQuanTri;
 use App\Models\PhanQuyen;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -102,6 +103,11 @@ class QuanTriController extends Controller
         $locNguoiDung = ['q' => $tuKhoa, 'vai_tro' => $vaiTroLoc, 'trang_thai' => $trangThaiLoc];
         $danhSachPhanQuyen = PhanQuyen::all();
 
+        // Nhật ký quản trị: 20 dòng gần nhất, kèm tên người thực hiện / bị tác động (người bị xóa lấy tên từ nhật ký)
+        $nhatKy = NhatKyQuanTri::orderByDesc('thoi_diem')->orderByDesc('id')->limit(20)->get();
+        $tenTheoId = User::whereIn('id_nguoi_dung', $nhatKy->pluck('id_quan_tri')->merge($nhatKy->pluck('id_nguoi_bi_tac_dong'))->filter()->unique())
+            ->pluck('ho_va_ten', 'id_nguoi_dung');
+
         $soLuongAdmin = User::where('id_phan_quyen', 1)->count();
         $soLuongGiangVien = User::where('id_phan_quyen', 2)->count();
         $soLuongHocVien = $tongHocVien;
@@ -137,6 +143,8 @@ class QuanTriController extends Controller
             'danhSachPhanQuyen',
             'tongTaiKhoan',
             'locNguoiDung',
+            'nhatKy',
+            'tenTheoId',
             'danhSachGiangVien',
             'soLuongAdmin',
             'soLuongGiangVien',
@@ -161,89 +169,6 @@ class QuanTriController extends Controller
     public function quanLyTaiKhoan(Request $request)
     {
         return redirect()->route('quan_tri.tong_quan', ['tab' => 'tai-khoan']);
-    }
-
-    /**
-     * Thêm tài khoản người dùng mới (Admin tạo trực tiếp)
-     */
-    public function themTaiKhoan(Request $request)
-    {
-        $request->validate([
-            'ho_va_ten'            => 'required|string|max:150',
-            'dia_chi_email'        => 'required|string|email|max:150|unique:tai_khoan_nguoi_dung,dia_chi_email',
-            'mat_khau'             => 'required|string|min:6',
-            'id_phan_quyen'        => 'required|integer|in:1,2,3',
-            'trang_thai_tai_khoan' => 'nullable|string',
-        ], [
-            'ho_va_ten.required'     => 'Vui lòng nhập họ và tên.',
-            'dia_chi_email.required' => 'Vui lòng nhập email.',
-            'dia_chi_email.unique'   => 'Email này đã tồn tại trong hệ thống.',
-            'mat_khau.required'      => 'Vui lòng nhập mật khẩu.',
-            'mat_khau.min'           => 'Mật khẩu phải tối thiểu 6 ký tự.',
-            'id_phan_quyen.required' => 'Vui lòng chọn vai trò phân quyền.',
-        ]);
-
-        User::create([
-            'ho_va_ten'            => $request->ho_va_ten,
-            'dia_chi_email'        => $request->dia_chi_email,
-            'mat_khau_ma_hoa'      => Hash::make($request->mat_khau),
-            'id_phan_quyen'        => (int)$request->id_phan_quyen,
-            'trang_thai_tai_khoan' => $request->input('trang_thai_tai_khoan', 'kich_hoat'),
-        ]);
-
-        return redirect()->route('quan_tri.tong_quan', ['tab' => 'tai-khoan'])
-            ->with('active_tab', 'tai-khoan')
-            ->with('success', "Đã thêm tài khoản mới '{$request->ho_va_ten}' thành công!");
-    }
-
-    /**
-     * Xóa tài khoản người dùng
-     */
-    public function xoaTaiKhoan($id)
-    {
-        $targetUser = User::findOrFail($id);
-
-        // Không cho phép tự xóa tài khoản của chính mình
-        if ($targetUser->id_nguoi_dung === Auth::id()) {
-            return redirect()->route('quan_tri.tong_quan', ['tab' => 'tai-khoan'])
-                ->with('active_tab', 'tai-khoan')
-                ->with('error', 'Bạn không thể tự xóa tài khoản Quản trị viên của chính mình!');
-        }
-
-        // Kiểm tra nếu là Giảng viên đang phụ trách khóa học thì không thể xóa trực tiếp
-        if (KhoaHoc::where('id_giang_vien_phu_trach', $targetUser->id_nguoi_dung)->exists()) {
-            return redirect()->route('quan_tri.tong_quan', ['tab' => 'tai-khoan'])
-                ->with('active_tab', 'tai-khoan')
-                ->with('error', "Không thể xóa giảng viên '{$targetUser->ho_va_ten}' vì đang phụ trách khóa học trong hệ thống!");
-        }
-
-        try {
-            DB::transaction(function () use ($targetUser) {
-                $uid = $targetUser->id_nguoi_dung;
-
-                // Xóa chi tiết câu trả lời và lượt làm bài thi của học viên
-                $luotThiIds = LuotLamBaiThi::where('id_hoc_vien', $uid)->pluck('id_luot_lam_bai');
-                if ($luotThiIds->isNotEmpty()) {
-                    ChiTietCauTraLoi::whereIn('id_luot_lam_bai', $luotThiIds)->delete();
-                    LuotLamBaiThi::whereIn('id_luot_lam_bai', $luotThiIds)->delete();
-                }
-
-                // Xóa thông tin ghi danh và lịch sử trợ giảng AI
-                DB::table('ghi_danh_khoa_hoc')->where('id_hoc_vien', $uid)->delete();
-                DB::table('lich_su_tro_giang_ai')->where('id_hoc_vien', $uid)->delete();
-
-                // Xóa tài khoản
-                $targetUser->delete();
-            });
-
-            return redirect()->route('quan_tri.tong_quan', ['tab' => 'tai-khoan'])
-                ->with('active_tab', 'tai-khoan')
-                ->with('success', "Đã xóa tài khoản '{$targetUser->ho_va_ten}' thành công!");
-        } catch (\Throwable $e) {
-            return redirect()->route('quan_tri.tong_quan', ['tab' => 'tai-khoan'])
-                ->with('active_tab', 'tai-khoan')
-                ->with('error', 'Lỗi khi xóa tài khoản: ' . $e->getMessage());
-        }
     }
 
     /*

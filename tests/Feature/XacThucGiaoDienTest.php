@@ -31,6 +31,7 @@ class XacThucGiaoDienTest extends TestCase
             $table->string('mat_khau_ma_hoa');
             $table->string('trang_thai_tai_khoan')->default('kich_hoat');
             $table->string('remember_token', 100)->nullable();
+            $table->timestamp('thoi_diem_dang_nhap_cuoi')->nullable();
             $table->timestamp('thoi_diem_tao')->nullable();
             $table->timestamp('thoi_diem_cap_nhat')->nullable();
         });

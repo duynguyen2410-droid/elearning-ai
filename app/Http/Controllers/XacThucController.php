@@ -76,6 +76,8 @@ class XacThucController extends Controller
                     ->with('error', 'Tài khoản của bạn đã bị khóa hoặc tạm ngưng hoạt động. Vui lòng liên hệ quản trị viên.');
             }
 
+            $user->ghiNhanDangNhap();
+
             // Chuyển hướng theo 3 vai trò phân quyền
             if ((int)$user->id_phan_quyen === 1) {
                 return redirect()->intended(route('quan_tri.tong_quan'));

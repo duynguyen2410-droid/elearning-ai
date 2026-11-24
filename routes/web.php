@@ -7,6 +7,7 @@ use App\Http\Controllers\HocVienController;
 use App\Http\Controllers\ThiTracNghiemController;
 use App\Http\Controllers\TroLyAiController;
 use App\Http\Controllers\QuanTriController;
+use App\Http\Controllers\QuanTriNguoiDungController;
 use App\Http\Controllers\GiangVienController;
 use App\Http\Controllers\TrangChuController;
 use Illuminate\Support\Facades\Auth;
@@ -81,6 +82,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/tai-khoan/cap-nhat-quyen/{id}', [QuanTriController::class, 'capNhatQuyen'])->name('tai_khoan.cap_nhat_quyen');
         Route::post('/tai-khoan/dat-lai-mat-khau/{id}', [QuanTriController::class, 'datLaiMatKhau'])->name('tai_khoan.dat_lai_mat_khau');
         Route::delete('/tai-khoan/xoa/{id}', [QuanTriController::class, 'xoaTaiKhoan'])->name('tai_khoan.xoa');
+
+        // Chi tiết và sửa thông tin cơ bản của người dùng
+        Route::get('/nguoi-dung/{id}', [QuanTriNguoiDungController::class, 'chiTiet'])->whereNumber('id')->name('nguoi_dung.chi_tiet');
+        Route::post('/nguoi-dung/{id}/cap-nhat', [QuanTriNguoiDungController::class, 'capNhat'])->whereNumber('id')->name('nguoi_dung.cap_nhat');
 
         // Quản lý & Kiểm duyệt Khóa học, Danh mục
         Route::get('/khoa-hoc', [QuanTriController::class, 'quanLyKhoaHoc'])->name('khoa_hoc');

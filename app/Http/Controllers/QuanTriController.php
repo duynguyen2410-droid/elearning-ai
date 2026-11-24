@@ -78,11 +78,28 @@ class QuanTriController extends Controller
             $q->where('id_phan_quyen', 3);
         })->count();
 
-        // 5. Dữ liệu Tab Quản lý Tài khoản
-        $danhSachTaiKhoan = User::with('phanQuyen')
-            ->orderBy('id_nguoi_dung', 'asc')
-            ->get();
+        // 5. Dữ liệu Tab Người dùng: tìm kiếm, lọc, phân trang 15 dòng (tham số trang riêng: ?trang=)
+        $tuKhoa = trim((string) $request->query('q', ''));
+        $vaiTroLoc = in_array((string) $request->query('vai_tro'), ['1', '2', '3'], true) ? (int) $request->query('vai_tro') : null;
+        $trangThaiLoc = array_key_exists((string) $request->query('trang_thai'), User::TRANG_THAI) ? $request->query('trang_thai') : null;
+
+        $truyVanNguoiDung = User::with('phanQuyen')->orderBy('id_nguoi_dung', 'asc');
+        if ($tuKhoa !== '') {
+            $mau = '%' . addcslashes($tuKhoa, '%_\\') . '%';
+            $truyVanNguoiDung->where(function ($q) use ($mau) {
+                $q->where('ho_va_ten', 'like', $mau)->orWhere('dia_chi_email', 'like', $mau);
+            });
+        }
+        if ($vaiTroLoc !== null) {
+            $truyVanNguoiDung->where('id_phan_quyen', $vaiTroLoc);
+        }
+        if ($trangThaiLoc !== null) {
+            $truyVanNguoiDung->where('trang_thai_tai_khoan', $trangThaiLoc);
+        }
+        $danhSachTaiKhoan = $truyVanNguoiDung->paginate(15, ['*'], 'trang')->withQueryString();
         $danhSachNguoiDung = $danhSachTaiKhoan;
+        $tongTaiKhoan = User::count();
+        $locNguoiDung = ['q' => $tuKhoa, 'vai_tro' => $vaiTroLoc, 'trang_thai' => $trangThaiLoc];
         $danhSachPhanQuyen = PhanQuyen::all();
 
         $soLuongAdmin = User::where('id_phan_quyen', 1)->count();
@@ -95,7 +112,8 @@ class QuanTriController extends Controller
             ->get();
 
         // Xác định tab đang kích hoạt (từ query param ?tab= hoặc flash session active_tab)
-        $tabParam = $request->query('tab', session('active_tab', 'tong-quan'));
+        $macDinhTab = ($tuKhoa !== '' || $vaiTroLoc !== null || $trangThaiLoc !== null || $request->has('trang')) ? 'tai-khoan' : 'tong-quan';
+        $tabParam = $request->query('tab', session('active_tab', $macDinhTab));
         $validTabs = ['tong-quan', 'khoa-hoc', 'de-thi', 'tai-khoan'];
         $activeTab = in_array($tabParam, $validTabs, true) ? $tabParam : 'tong-quan';
 
@@ -117,6 +135,8 @@ class QuanTriController extends Controller
             'danhSachTaiKhoan',
             'danhSachNguoiDung',
             'danhSachPhanQuyen',
+            'tongTaiKhoan',
+            'locNguoiDung',
             'danhSachGiangVien',
             'soLuongAdmin',
             'soLuongGiangVien',

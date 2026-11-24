@@ -14,15 +14,15 @@ use Illuminate\Support\Facades\Schema;
  */
 trait DungCsdlTam
 {
-    protected function dungSqliteTam(): void
+    protected function dungSqliteTam(string $csdl = ':memory:', string $ketNoi = 'dash_test'): void
     {
         config([
-            'database.connections.dash_test' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => false],
-            'database.default' => 'dash_test',
+            "database.connections.{$ketNoi}" => ['driver' => 'sqlite', 'database' => $csdl, 'prefix' => '', 'foreign_key_constraints' => false],
+            'database.default' => $ketNoi,
             'cache.default' => 'array',
         ]);
-        DB::purge('dash_test');
-        DB::setDefaultConnection('dash_test');
+        DB::purge($ketNoi);
+        DB::setDefaultConnection($ketNoi);
         Cache::flush();
 
         Schema::create('phan_quyen', function (Blueprint $t) {

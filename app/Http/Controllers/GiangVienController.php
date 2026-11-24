@@ -98,6 +98,18 @@ class GiangVienController extends Controller
             ->get();
         $soLuongChoDuyet = $danhSachYeuCauDangKy->where('trang_thai_duyet', 0)->count();
 
+        // 7b. Panel "Yêu cầu ghi danh đang chờ duyệt" ở tab Tổng quan: chỉ đọc, chỉ khóa học của chính giảng viên này,
+        // chỉ lấy họ tên học viên và tên khóa học (không email/điện thoại), tối đa 5 dòng mới nhất.
+        $yeuCauChoDuyetGanDay = GhiDanhKhoaHoc::whereIn('id_khoa_hoc', $khoaHocIds)
+            ->where('trang_thai_duyet', 0)
+            ->with([
+                'hocVien:id_nguoi_dung,ho_va_ten',
+                'khoaHoc:id_khoa_hoc,tieu_de_khoa_hoc',
+            ])
+            ->orderByDesc('id_ghi_danh')
+            ->limit(5)
+            ->get(['id_ghi_danh', 'id_hoc_vien', 'id_khoa_hoc', 'ngay_ghi_danh']);
+
         // 8. Xác định tab đang chọn (?tab= hoặc flash session active_tab)
         $tabParam = $request->query('tab', session('active_tab', 'tong-quan'));
         $validTabs = ['tong-quan', 'khoa-hoc', 'de-thi', 'ket-qua', 'duyet-hoc-vien'];
@@ -118,6 +130,7 @@ class GiangVienController extends Controller
             'baiHocChuaCoDe',
             'danhSachYeuCauDangKy',
             'soLuongChoDuyet',
+            'yeuCauChoDuyetGanDay',
             'activeTab'
         ));
     }

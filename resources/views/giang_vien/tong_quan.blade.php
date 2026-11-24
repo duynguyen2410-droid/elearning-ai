@@ -1,6 +1,7 @@
 @extends('layouts.khung')
 
 @section('title', 'Bàn Làm Việc Giảng Viên - EduMind AI')
+@section('container_class', 'container-fluid px-4')
 
 @section('content')
 
@@ -139,6 +140,51 @@
                                     </tbody>
                                 </table>
                             </div>
+                        </div>
+
+                        {{-- 4. Yêu cầu ghi danh đang chờ duyệt (tối đa 5 dòng; dùng cùng route/form với tab Duyệt đăng ký) --}}
+                        <div class="card-panel mt-4">
+                            <div class="card-panel-header">
+                                <h2 class="dash-panel-title">Yêu cầu ghi danh đang chờ duyệt</h2>
+                                <button type="button" class="dash-link" onclick="switchToTab('duyet-hoc-vien')">Xem tất cả <span aria-hidden="true">→</span></button>
+                            </div>
+                            @if ($yeuCauChoDuyetGanDay->isEmpty())
+                                <p class="dash-empty mb-0">Không có yêu cầu nào đang chờ duyệt.</p>
+                            @else
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th class="ps-4">Học viên</th>
+                                                <th>Khóa học</th>
+                                                <th>Ngày gửi</th>
+                                                <th class="text-end pe-4">Thao tác</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($yeuCauChoDuyetGanDay as $yc)
+                                                <tr>
+                                                    <td class="ps-4">{{ $yc->hocVien->ho_va_ten ?? 'Học viên' }}</td>
+                                                    <td>{{ $yc->khoaHoc->tieu_de_khoa_hoc ?? 'Khóa học' }}</td>
+                                                    <td class="text-muted">{{ $yc->ngay_ghi_danh ? \Carbon\Carbon::parse($yc->ngay_ghi_danh)->format('d/m/Y') : 'Chưa xác định' }}</td>
+                                                    <td class="text-end pe-4">
+                                                        <div class="d-inline-flex gap-2">
+                                                            <form action="{{ route('giang_vien.duyet_hoc_vien', $yc->id_ghi_danh) }}" method="POST">
+                                                                @csrf
+                                                                <button type="submit" class="btn btn-sm btn-primary" title="Phê duyệt cho học viên vào học">Duyệt</button>
+                                                            </form>
+                                                            <form action="{{ route('giang_vien.tu_choi_hoc_vien', $yc->id_ghi_danh) }}" method="POST" onsubmit="return confirm('Bạn có chắc chắn muốn từ chối yêu cầu đăng ký của học viên này không?');">
+                                                                @csrf
+                                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Từ chối yêu cầu đăng ký">Từ chối</button>
+                                                            </form>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endif
                         </div>
 
                     </div>

@@ -1,6 +1,7 @@
 @extends('layouts.khung')
 
 @section('title', 'Trung Tâm Quản Trị Hệ Thống - EduMind AI')
+@section('container_class', 'container-fluid px-4')
 
 @section('content')
 
@@ -17,7 +18,7 @@
                 $menuQuanTri = [
                     ['id' => 'tong-quan', 'label' => 'Tổng quan hệ thống', 'icon' => 'fa-solid fa-chart-pie'],
                     ['id' => 'khoa-hoc', 'label' => 'Khóa học', 'icon' => 'fa-solid fa-book-open', 'count' => $danhSachKhoaHoc->count()],
-                    ['id' => 'de-thi', 'label' => 'Giám sát đề thi AI', 'icon' => 'fa-solid fa-wand-magic-sparkles', 'count' => $tatCaDeThi->count()],
+                    ['id' => 'de-thi', 'label' => 'Giám sát đề thi', 'icon' => 'fa-solid fa-wand-magic-sparkles', 'count' => $tatCaDeThi->count()],
                     ['id' => 'tai-khoan', 'label' => 'Quản lý tài khoản', 'icon' => 'fa-solid fa-users-gear', 'count' => $danhSachTaiKhoan->count()],
                 ];
             @endphp
@@ -405,7 +406,7 @@
                          aria-labelledby="btn-tab-de-thi">
 
                         {{-- Tiêu đề Tab --}}
-                        <x-dash.page-header tag="h2" title="Giám sát đề thi trắc nghiệm AI" text="Quản lý chất lượng câu hỏi sinh tự động từ Gemini AI, thi thử nghiệm và xóa đề thi lỗi.">
+                        <x-dash.page-header tag="h2" title="Giám sát đề thi" text="Quản lý chất lượng câu hỏi sinh tự động từ Gemini AI, thi thử nghiệm và xóa đề thi lỗi.">
 <span class="dash-num">{{ number_format($tongSoCauHoi) }} câu hỏi</span>
                             <span class="dash-num">{{ number_format($tongSoLuotThi) }} lượt thi</span>
                         </x-dash.page-header>

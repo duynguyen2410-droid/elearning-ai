@@ -1,0 +1,102 @@
+/* EduMind AI — trang làm bài thi trắc nghiệm của Học viên.
+   Dùng token của edumind-ui.css. Hai cột: câu hỏi (trái) và cột dính (phải) gồm đồng hồ, bảng câu, nút nộp bài.
+   Dưới 992px cột phải thành thanh cố định ở đáy màn hình. */
+
+.exam-page { padding-block: 8px 48px; }
+
+.exam-head { margin-bottom: 20px; }
+.exam-head-lesson { margin: 0 0 4px; color: var(--ink-muted); font-size: .875rem; }
+.exam-head h1 { margin: 0; font-size: 1.75rem; line-height: 1.25; }
+.exam-head-meta { margin: 6px 0 0; color: var(--ink-muted); font-size: .875rem; }
+.exam-head-exit { display: inline-flex; margin-top: 12px; }
+
+.exam-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+
+/* ===== Câu hỏi ===== */
+.exam-questions { display: grid; gap: 16px; min-width: 0; }
+.q-card { margin: 0; padding: 20px 24px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); scroll-margin-top: 88px; }
+.q-card:focus { outline: none; }
+.q-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.q-legend { float: left; width: 100%; padding: 0; margin: 0 0 16px; font-size: 1.0625rem; font-weight: 500; line-height: 1.55; }
+.q-no { display: block; margin-bottom: 4px; color: var(--ink-muted); font-size: .8125rem; font-weight: 600; letter-spacing: .02em; }
+.q-diff { font-weight: 400; }
+
+.q-options { display: grid; gap: 8px; }
+.opt { position: relative; display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 44px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
+.opt:hover { border-color: var(--line-strong); }
+.opt-input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.opt-key { flex: 0 0 28px; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); color: var(--ink-muted); font-size: .8125rem; font-weight: 600; background: var(--card); }
+.opt-text { flex: 1; min-width: 0; padding-top: 3px; overflow-wrap: anywhere; line-height: 1.5; }
+.opt.is-selected { border-color: var(--accent); background: var(--accent-weak); }
+.opt.is-selected .opt-key { border-color: var(--accent); background: var(--accent); color: #fff; }
+.opt:has(.opt-input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.q-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.q-flag { display: inline-flex; align-items: center; gap: .5rem; padding: 4px 10px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--ink-muted); font-size: .875rem; }
+.q-flag:hover { background: var(--paper-2); color: var(--ink); }
+.q-flag[aria-pressed="true"] { border-color: var(--warning); background: var(--warning-weak); color: var(--warning); }
+.q-state { color: var(--ink-muted); font-size: .8125rem; }
+
+/* ===== Cột phải ===== */
+.exam-aside { position: sticky; top: 80px; display: grid; gap: 16px; }
+.exam-box { padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.exam-timer-label { margin: 0 0 2px; color: var(--ink-muted); font-size: .8125rem; }
+.exam-timer-value { margin: 0; font-size: 2.5rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: .01em; color: var(--ink); }
+.exam-timer-value.is-warning { color: var(--warning); }
+.exam-timer-value.is-danger { color: var(--danger); }
+.exam-progress { margin: 8px 0 0; color: var(--ink-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+
+.exam-palette-title { margin: 0 0 10px; font-size: .875rem; font-weight: 600; }
+.exam-palette { display: grid; grid-template-columns: repeat(auto-fill, 36px); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pal { position: relative; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); color: var(--ink); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.pal:hover { border-color: var(--line-strong); }
+.pal.is-answered { background: var(--accent-weak); border-color: #BFDCCF; }
+.pal.is-current { border: 2px solid var(--accent); font-weight: 600; }
+.pal.is-flagged::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--warning); }
+.exam-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 0; padding: 0; list-style: none; color: var(--ink-muted); font-size: .75rem; }
+.exam-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.exam-legend i { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--line); border-radius: 3px; background: var(--card); }
+.exam-legend i.k-answered { background: var(--accent-weak); border-color: #BFDCCF; }
+.exam-legend i.k-current { border: 2px solid var(--accent); }
+.exam-legend i.k-flag { position: relative; border-color: var(--line); }
+.exam-legend i.k-flag::after { content: ''; position: absolute; top: 1px; right: 1px; width: 5px; height: 5px; border-radius: 50%; background: var(--warning); }
+.exam-submit { width: 100%; }
+.exam-submit-hint { margin: 8px 0 0; color: var(--ink-muted); font-size: .8125rem; }
+.exam-bar-toggle { display: none; }
+
+.exam-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Hộp thoại nộp bài */
+.exam-confirm-list { margin: 12px 0 0; padding: 0; list-style: none; }
+.exam-confirm-list li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.exam-confirm-list li:last-child { border-bottom: 0; }
+.exam-confirm-list strong { font-variant-numeric: tabular-nums; }
+
+/* ===== Mobile: thanh cố định ở đáy ===== */
+@media (max-width: 991.98px) {
+  .exam-page { padding-bottom: 120px; }
+  .exam-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .q-card { padding: 16px; }
+  .exam-head h1 { font-size: 1.5rem; }
+
+  .exam-aside { position: fixed; z-index: 1030; left: 0; right: 0; bottom: 0; top: auto; gap: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line-strong); box-shadow: 0 -2px 8px rgba(31, 36, 33, .06); }
+  .exam-bar { display: flex; align-items: center; gap: 10px; }
+  .exam-box--timer { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; }
+  .exam-timer-label { display: none; }
+  .exam-timer-value { font-size: 1.5rem; }
+  .exam-progress { margin: 0; font-size: .8125rem; }
+  .exam-bar-toggle { display: inline-flex; align-items: center; gap: .5rem; }
+  .exam-submit { width: auto; }
+  .exam-submit-hint { display: none; }
+  .exam-box--palette { display: none; margin-bottom: 8px; max-height: 45vh; overflow-y: auto; }
+  .exam-aside.is-open .exam-box--palette { display: block; }
+  .exam-box--submit { padding: 0; border: 0; background: transparent; }
+  .q-card { scroll-margin-top: 80px; }
+}
+@media (min-width: 992px) {
+  /* Desktop: đồng hồ → bảng câu → nút nộp bài, dù trong DOM thanh đáy gom đồng hồ + nút */
+  .exam-bar { display: contents; }
+  .exam-box--timer { order: 1; }
+  .exam-box--palette { order: 2; }
+  .exam-box--submit { order: 3; }
+}

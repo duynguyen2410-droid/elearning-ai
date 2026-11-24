@@ -1,6 +1,7 @@
 @extends('layouts.khung')
 
 @section('title', 'Bảng Điều Khiển Học Viên - EduMind AI')
+@section('container_class', 'container container-hv')
 
 @section('content')
 
@@ -15,7 +16,7 @@
          SECTION 1 — WELCOME HEADER
     ════════════════════════════════════════════════════════════ --}}
     <section class="dash-hv-head">
-        <div class="dashboard-container">
+        <div class="container container-hv">
             <x-dash.page-header
                 :title="'Xin chào, ' . (Auth::user()->ho_va_ten ?? 'Học viên')"
                 text="Tiếp tục các khóa học đã được duyệt, hoặc tìm khóa học mới và gửi yêu cầu ghi danh." />
@@ -30,27 +31,19 @@
     @endphp
 
     <section class="courses-section" id="courses">
-        <div class="dashboard-container">
+        <div class="container container-hv">
 
             {{-- ── Nav Pills Switching between My Courses & Explore ── --}}
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
-                <ul class="nav nav-pills custom-pills gap-2" id="coursePillsTab" role="tablist">
+            <div class="mb-4">
+                <ul class="nav nav-tabs dash-course-tabs" id="coursePillsTab" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link {{ !$isExploreTab ? 'active' : '' }} px-4 py-2 fw-semibold d-flex align-items-center gap-2" id="pills-my-courses-tab" data-bs-toggle="pill" data-bs-target="#pills-my-courses" type="button" role="tab" aria-controls="pills-my-courses" aria-selected="{{ !$isExploreTab ? 'true' : 'false' }}">
-                            <i class="fa-solid fa-graduation-cap"></i>
-                            <span>Khóa học của tôi</span>
-                            <span class="badge {{ !$isExploreTab ? 'bg-white text-primary' : 'bg-secondary-subtle text-secondary' }}">
-                                {{ isset($khoaHocCuaToi) ? $khoaHocCuaToi->count() : 0 }}
-                            </span>
+                        <button class="nav-link {{ !$isExploreTab ? 'active' : '' }}" id="pills-my-courses-tab" data-bs-toggle="pill" data-bs-target="#pills-my-courses" type="button" role="tab" aria-controls="pills-my-courses" aria-selected="{{ !$isExploreTab ? 'true' : 'false' }}">
+                            Khóa học của tôi <span class="dash-tab-count">{{ isset($khoaHocCuaToi) ? $khoaHocCuaToi->count() : 0 }}</span>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link {{ $isExploreTab ? 'active' : '' }} px-4 py-2 fw-semibold d-flex align-items-center gap-2" id="pills-explore-tab" data-bs-toggle="pill" data-bs-target="#pills-explore" type="button" role="tab" aria-controls="pills-explore" aria-selected="{{ $isExploreTab ? 'true' : 'false' }}">
-                            <i class="fa-solid fa-compass"></i>
-                            <span>Khám phá khóa học mới</span>
-                            <span class="badge {{ $isExploreTab ? 'bg-white text-primary' : 'bg-secondary-subtle text-secondary' }}">
-                                {{ isset($khoaHocKhamPha) ? $khoaHocKhamPha->count() : 0 }}
-                            </span>
+                        <button class="nav-link {{ $isExploreTab ? 'active' : '' }}" id="pills-explore-tab" data-bs-toggle="pill" data-bs-target="#pills-explore" type="button" role="tab" aria-controls="pills-explore" aria-selected="{{ $isExploreTab ? 'true' : 'false' }}">
+                            Khám phá khóa học mới <span class="dash-tab-count">{{ isset($khoaHocKhamPha) ? $khoaHocKhamPha->count() : 0 }}</span>
                         </button>
                     </li>
                 </ul>
@@ -210,8 +203,8 @@
                                         <div class="ms-auto d-flex align-items-center gap-2 flex-wrap">
                                             @if ($daDangKyKhoaHoc || $trangThaiDuyet === 1)
                                                 @if ($baiHocDauTien)
-                                                    <a href="{{ route('student.lesson.show', $baiHocDauTien->id_chi_tiet_bai_hoc ?? $baiHocDauTien->id_bai_hoc) }}" class="btn btn-sm btn-primary px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5">
-                                                        <i class="fas fa-play text-xs"></i> Vào học ngay
+                                                    <a href="{{ route('student.lesson.show', $baiHocDauTien->id_chi_tiet_bai_hoc ?? $baiHocDauTien->id_bai_hoc) }}" class="btn btn-sm btn-primary px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center gap-2">
+                                                        <i class="bi bi-play-fill" aria-hidden="true"></i> Vào học ngay
                                                     </a>
                                                 @else
                                                     <span class="badge bg-light text-muted border px-3 py-2 text-xs">
@@ -225,7 +218,7 @@
                                             @elseif ($trangThaiDuyet === 2)
                                                 <form action="{{ route('hoc_vien.dang_ky_khoa_hoc', $khoaHoc->id_khoa_hoc) }}" method="POST" class="d-inline">
                                                     @csrf
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-xs">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center gap-2 text-xs">
                                                         <i class="fa-solid fa-rotate-right text-xs"></i> Gửi lại yêu cầu
                                                     </button>
                                                 </form>
@@ -328,35 +321,25 @@
                                                                                     </span>
                                                                                 @endif
 
-                                                                                <div class="lesson-badges-row">
+                                                                                <div class="lesson-meta-line">
                                                                                     @php
                                                                                         $sec = (int) ($baiHoc->thoi_luong_video_giay ?? $baiHoc->thoi_luong_video ?? $baiHoc->thoi_luong ?? 0);
                                                                                         $p = floor($sec / 60);
-                                                                                        $s = $sec % 60;
+                                                                                        $sGiay = $sec % 60;
+                                                                                        $thoiLuongChu = $sec > 0
+                                                                                            ? trim(($p > 0 ? $p . ' phút ' : '') . ($sGiay > 0 ? $sGiay . ' giây' : ''))
+                                                                                            : ($baiHoc->thoi_luong_hien_thi ?? 'Chưa đặt thời lượng');
                                                                                     @endphp
-                                                                                    <span class="badge-lesson-meta badge-duration">
-                                                                                        <i class="fa-regular fa-clock"></i>
-                                                                                        @if ($sec > 0)
-                                                                                            {{ $p > 0 ? $p . ' phút ' : '' }}{{ $s > 0 ? $s . ' giây' : ($p == 0 ? '0s' : '') }}
-                                                                                        @else
-                                                                                            {{ $baiHoc->thoi_luong_hien_thi ?? 'Chưa đặt' }}
-                                                                                        @endif
-                                                                                    </span>
-
+                                                                                    <span>{{ $thoiLuongChu }}</span>
+                                                                                    <span class="dash-sep" aria-hidden="true">·</span>
                                                                                     @if ($officialQuiz)
-                                                                                        <span class="badge-lesson-status completed" title="Đề thi chính thức của giảng viên">
-                                                                                            <i class="fa-solid fa-circle-check"></i> Đề chính thức
-                                                                                        </span>
+                                                                                        <span class="badge-lesson-status completed" title="Đề thi chính thức của giảng viên">Đề chính thức</span>
                                                                                     @else
-                                                                                        <span class="badge-lesson-status pending">
-                                                                                            <i class="fa-regular fa-circle-dot"></i> Chưa có đề thi
-                                                                                        </span>
+                                                                                        <span>Chưa có đề thi</span>
                                                                                     @endif
-
                                                                                     @if ($aiQuizzes->isNotEmpty())
-                                                                                        <span class="badge-lesson-status" style="background: var(--accent-weak); color: var(--accent); border-color: var(--accent-weak);" title="Bạn đã tạo {{ $aiQuizzes->count() }} đề ôn tập AI">
-                                                                                            <i class="fa-solid fa-robot"></i> {{ $aiQuizzes->count() }} đề AI tự ôn
-                                                                                        </span>
+                                                                                        <span class="dash-sep" aria-hidden="true">·</span>
+                                                                                        <span title="Bạn đã tạo {{ $aiQuizzes->count() }} đề ôn tập AI">{{ $aiQuizzes->count() }} đề AI tự ôn</span>
                                                                                     @endif
                                                                                 </div>
                                                                             </div>
@@ -389,7 +372,7 @@
                                                                                 {{-- Dropdown đề ôn tập AI --}}
                                                                                 @if ($aiQuizzes->isNotEmpty())
                                                                                     <div class="dropdown d-inline-block">
-                                                                                        <button class="btn btn-sm btn-outline-warning dropdown-toggle px-3 py-1 text-xs fw-semibold" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                                                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle px-3 py-1 text-xs fw-semibold" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                                                                             <i class="fa-solid fa-robot me-1"></i> Đề ôn tập AI ({{ $aiQuizzes->count() }})
                                                                                         </button>
                                                                                         <ul class="dropdown-menu dropdown-menu-end border-0 rounded-3">
@@ -406,7 +389,7 @@
                                                                                     </div>
                                                                                 @endif
 
-                                                                                {{-- Nút AI Tạo Đề Thi --}}
+                                                                                {{-- Nút Tạo đề bằng AI --}}
                                                                                 <button
                                                                                     type="button"
                                                                                     class="btn-quiz-ai"
@@ -414,8 +397,8 @@
                                                                                     data-bs-target="#modalHocVienTaoDeAi_{{ $baiHoc->id_chi_tiet_bai_hoc ?? $baiHoc->id_bai_hoc }}"
                                                                                     title="Tùy chọn tạo đề thi AI bằng Gemini"
                                                                                 >
-                                                                                    <i class="fa-solid fa-wand-magic-sparkles"></i>
-                                                                                    AI Tạo Đề Thi
+                                                                                    <i class="bi bi-stars" aria-hidden="true"></i>
+                                                                                    Tạo đề bằng AI
                                                                                 </button>
                                                                             @else
                                                                                 <button
@@ -433,8 +416,8 @@
                                                                                     disabled
                                                                                     style="opacity: 0.5; cursor: not-allowed;"
                                                                                 >
-                                                                                    <i class="fa-solid fa-lock text-xs"></i>
-                                                                                    AI Tạo Đề Thi
+                                                                                    <i class="bi bi-lock" aria-hidden="true"></i>
+                                                                                    Tạo đề bằng AI
                                                                                 </button>
                                                                             @endif
                                                                         </div>
@@ -590,7 +573,7 @@
                                         <div class="ms-auto d-flex align-items-center gap-2">
                                             <form action="{{ route('hoc_vien.dang_ky_khoa_hoc', $khoaHoc->id_khoa_hoc) }}" method="POST" class="d-inline">
                                                 @csrf
-                                                <button type="submit" class="btn btn-sm btn-primary px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-xs">
+                                                <button type="submit" class="btn btn-sm btn-primary px-3.5 py-1.5 fw-semibold d-inline-flex align-items-center gap-2 text-xs">
                                                     <i class="fa-solid fa-file-pen text-xs"></i> Gửi yêu cầu đăng ký
                                                 </button>
                                             </form>
@@ -664,7 +647,7 @@
                                                     <div class="modal-body px-4 py-3">
                                                         {{-- Tên bài học muốn tạo đề --}}
                                                         <div class="p-3 mb-3 rounded-3 bg-light border border-light-subtle">
-                                                            <div class="text-xs text-muted fw-semibold text-uppercase mb-1 d-flex align-items-center gap-1.5">
+                                                            <div class="text-xs text-muted fw-semibold text-uppercase mb-1 d-flex align-items-center gap-2">
                                                                 <i class="fa-solid fa-book-open text-secondary"></i>
                                                                 <span>Bài học áp dụng</span>
                                                             </div>
@@ -712,7 +695,7 @@
 
                                                         {{-- Dropdown chọn số lượng câu hỏi mong muốn --}}
                                                         <div class="mb-2">
-                                                            <label class="form-label fw-semibold text-dark small mb-1.5 d-flex align-items-center gap-1.5">
+                                                            <label class="form-label fw-semibold text-dark small mb-1.5 d-flex align-items-center gap-2">
                                                                 <i class="fa-solid fa-list-ol text-secondary"></i>
                                                                 <span>Chọn số lượng câu hỏi mong muốn</span>
                                                             </label>
@@ -740,7 +723,7 @@
                                                         @else
                                                             <button
                                                                 type="submit"
-                                                                class="btn btn-sm btn-primary px-4 py-1.5 text-xs fw-semibold d-inline-flex align-items-center gap-1.5"
+                                                                class="btn btn-sm btn-primary px-4 py-1.5 text-xs fw-semibold d-inline-flex align-items-center gap-2"
                                                                 onclick="this.innerHTML='<i class=\'fa-solid fa-spinner fa-spin\'></i> AI đang khởi tạo đề thi...'; this.classList.add('disabled'); this.form.submit();"
                                                             >
                                                                 <i class="fa-solid fa-wand-magic-sparkles"></i>

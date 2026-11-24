@@ -453,6 +453,8 @@ textarea.form-control { min-height: 80px; }
 
 .em-nav { background: var(--paper); border-bottom: 1px solid var(--line); min-height: 64px; padding: 0; position: sticky; top: 0; z-index: 1030; }
 .em-nav > .container, .em-nav > .container-fluid { min-height: 64px; }
+/* Trang Học viên: navbar, thân trang và footer cùng một khung rộng tối đa 1120px */
+.container.container-hv { max-width: 1120px; }
 .em-logo { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-serif); font-weight: 600; font-size: 1.375rem; letter-spacing: -.01em; color: var(--ink); text-decoration: none; }
 .em-logo:hover { color: var(--ink); }
 .em-logo-tag { font-family: var(--font-sans); font-size: .6875rem; font-weight: 600; letter-spacing: .04em; line-height: 1; padding: 3px 5px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--accent); }

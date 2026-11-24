@@ -147,3 +147,5 @@
 .category-box-card:hover { border-color: var(--line-strong); }
 .category-box-card h6, .category-name-full { overflow: visible; text-overflow: clip; white-space: normal; word-break: break-word; overflow-wrap: break-word; }
 .dash-wrap .modal-title { font-family: var(--font-sans); }
+
+.dash-empty { padding: 20px 24px; color: var(--ink-muted); font-size: .9375rem; }

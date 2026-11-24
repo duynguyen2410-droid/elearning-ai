@@ -6,11 +6,6 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'EduMind AI - Nền tảng Học tập & Đánh giá Thông minh')</title>
 
-    {{-- Font Inter còn được các trang dashboard cũ gọi trực tiếp; sẽ gỡ khi các trang đó được đồng bộ (Prompt 2–3). --}}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
     <link rel="preload" href="{{ asset('fonts/be-vietnam-pro-400-vietnamese.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ asset('fonts/source-serif-4-vietnamese.woff2') }}" as="font" type="font/woff2" crossorigin>
 
@@ -35,7 +30,7 @@
     @endphp
 
     <nav class="navbar navbar-expand-lg em-nav" aria-label="Điều hướng chính">
-        <div class="container">
+        <div class="@yield('container_class', 'container')">
             <a class="em-logo" href="{{ url('/') }}" aria-label="EduMind AI, về trang chủ">EduMind <span class="em-logo-tag">AI</span></a>
 
             <button class="navbar-toggler em-nav-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu">
@@ -81,7 +76,7 @@
                                     <li><a class="dropdown-item" href="{{ route('quan_tri.tong_quan') }}">Quản trị hệ thống</a></li>
                                     <li><a class="dropdown-item" href="{{ route('quan_tri.tong_quan', ['tab' => 'tai-khoan']) }}">Quản lý tài khoản</a></li>
                                     <li><a class="dropdown-item" href="{{ route('quan_tri.tong_quan', ['tab' => 'khoa-hoc']) }}">Quản lý khóa học</a></li>
-                                    <li><a class="dropdown-item" href="{{ route('quan_tri.tong_quan', ['tab' => 'de-thi']) }}">Giám sát đề thi AI</a></li>
+                                    <li><a class="dropdown-item" href="{{ route('quan_tri.tong_quan', ['tab' => 'de-thi']) }}">Giám sát đề thi</a></li>
                                 @elseif ($vaiTro === 2)
                                     <li><a class="dropdown-item" href="{{ route('giang_vien.tong_quan') }}">Bàn làm việc Giảng viên</a></li>
                                 @elseif ($vaiTro === 3)
@@ -150,7 +145,7 @@
     @endauth
 
     {{-- Thông báo flash (success / error / warning / info và lỗi validate) --}}
-    <div class="container em-flash" aria-live="polite">
+    <div class="@yield('container_class', 'container') em-flash" aria-live="polite">
         @include('partials.flash')
     </div>
 
@@ -159,7 +154,7 @@
     </main>
 
     <footer class="em-footer">
-        <div class="container">&copy; {{ date('Y') }} EduMind AI</div>
+        <div class="@yield('container_class', 'container')">&copy; {{ date('Y') }} EduMind AI</div>
     </footer>
 
     <!-- Bootstrap 5.3 JS Bundle CDN -->

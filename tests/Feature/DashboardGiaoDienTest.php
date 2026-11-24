@@ -50,8 +50,8 @@ class DashboardGiaoDienTest extends TestCase
 
     public function test_bi_chan_khi_vao_dashboard_cua_vai_tro_khac(): void
     {
-        $this->dangNhap('gv')->get('/quan-tri/tong-quan')->assertRedirect();
-        $this->dangNhap('hv')->get('/quan-tri/tong-quan')->assertRedirect();
+        $this->dangNhap('gv')->get('/quan-tri/tong-quan')->assertForbidden();
+        $this->dangNhap('hv')->get('/quan-tri/tong-quan')->assertForbidden();
         $this->dangNhap('hv')->get('/giang-vien/tong-quan')->assertRedirect();
         $this->dangNhap('admin')->get('/giang-vien/tong-quan')->assertRedirect();
         $this->dangNhap('gv')->get('/hoc-vien/tong-quan')->assertRedirect();

@@ -31,14 +31,9 @@ class KiemTraQuanTri
             ], 403);
         }
 
-        // 3. Nếu không phải Admin: Chuyển hướng theo đúng vai trò thực tế
+        // 3. Đã đăng nhập nhưng không phải Admin (Giảng viên, Học viên): từ chối 403 cho mọi route quan-tri
         if (Auth::check()) {
-            if ((int)Auth::user()->id_phan_quyen === 2) {
-                return redirect()->route('giang_vien.tong_quan')
-                    ->with('error', 'Khu vực này chỉ dành riêng cho Quản trị viên!');
-            }
-            return redirect()->route('hoc_vien.tong_quan')
-                ->with('error', 'Bạn không có quyền truy cập vào khu vực Quản trị hệ thống!');
+            abort(403, 'Bạn không có quyền truy cập vào khu vực Quản trị hệ thống.');
         }
 
         return redirect()->route('login')

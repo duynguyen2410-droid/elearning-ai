@@ -197,68 +197,6 @@ class QuanTriController extends Controller
     }
 
     /**
-     * Cập nhật vai trò / trạng thái của người dùng
-     */
-    public function capNhatQuyen(Request $request, $id)
-    {
-        $request->validate([
-            'id_phan_quyen'        => 'required|integer|in:1,2,3',
-            'trang_thai_tai_khoan' => 'nullable|string',
-        ]);
-
-        $targetUser = User::findOrFail($id);
-
-        // Không cho phép Admin tự hạ quyền của chính mình để tránh mất quyền quản trị hệ thống
-        if ($targetUser->id_nguoi_dung === Auth::id() && (int)$request->id_phan_quyen !== 1) {
-            return redirect()->route('quan_tri.tong_quan', ['tab' => 'tai-khoan'])
-                ->with('active_tab', 'tai-khoan')
-                ->with('error', 'Bạn không thể tự hạ quyền Quản trị viên của chính tài khoản đang đăng nhập!');
-        }
-
-        $targetUser->id_phan_quyen = (int)$request->id_phan_quyen;
-
-        if ($request->has('trang_thai_tai_khoan')) {
-            $targetUser->trang_thai_tai_khoan = $request->input('trang_thai_tai_khoan');
-        }
-
-        $targetUser->save();
-
-        return redirect()->route('quan_tri.tong_quan', ['tab' => 'tai-khoan'])
-            ->with('active_tab', 'tai-khoan')
-            ->with('success', "Đã cập nhật vai trò phân quyền cho tài khoản '{$targetUser->ho_va_ten}' thành công!");
-    }
-
-    /**
-     * Admin đặt lại mật khẩu cho Giảng viên hoặc Học viên
-     */
-    public function datLaiMatKhau(Request $request, $id)
-    {
-        $targetUser = User::findOrFail($id);
-
-        // Đảm bảo chỉ cấp lại mật khẩu cho Giảng viên (2) hoặc Học viên (3)
-        if ((int)$targetUser->id_phan_quyen === 1) {
-            return redirect()->route('quan_tri.tong_quan', ['tab' => 'tai-khoan'])
-                ->with('active_tab', 'tai-khoan')
-                ->with('error', 'Không thể cấp lại mật khẩu cho tài khoản Quản trị viên qua tính năng này!');
-        }
-
-        $request->validate([
-            'mat_khau_moi' => ['required', 'string', 'min:6', 'confirmed'],
-        ], [
-            'mat_khau_moi.required'  => 'Vui lòng nhập mật khẩu mới.',
-            'mat_khau_moi.min'       => 'Mật khẩu mới phải có tối thiểu 6 ký tự.',
-            'mat_khau_moi.confirmed' => 'Xác nhận mật khẩu mới không trùng khớp.',
-        ]);
-
-        $targetUser->mat_khau_ma_hoa = Hash::make($request->mat_khau_moi);
-        $targetUser->save();
-
-        return redirect()->route('quan_tri.tong_quan', ['tab' => 'tai-khoan'])
-            ->with('active_tab', 'tai-khoan')
-            ->with('success', "Đã cấp lại mật khẩu mới cho tài khoản '{$targetUser->ho_va_ten}' thành công!");
-    }
-
-    /**
      * Xóa tài khoản người dùng
      */
     public function xoaTaiKhoan($id)

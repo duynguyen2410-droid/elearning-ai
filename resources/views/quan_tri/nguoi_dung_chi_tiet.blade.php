@@ -22,6 +22,7 @@
             $anhDaiDien = asset('storage/' . $duongDan);
         }
     }
+    $khoaDatLaiMk = $laChinhMinh || $nguoiDung->laQuanTri();
     $dinhDangGio = fn ($v) => $v && !str_starts_with((string) $v, '0000') ? \Carbon\Carbon::parse($v)->format('H:i d/m/Y') : null;
     $nhanLuot = fn ($l) => ($l->thoi_diem_nop_bai && !str_starts_with((string) $l->thoi_diem_nop_bai, '0000')) ? 'Đã nộp' : 'Chưa nộp';
 @endphp
@@ -34,6 +35,16 @@
             <a href="{{ route('quan_tri.tong_quan', ['tab' => 'tai-khoan']) }}">Người dùng</a><span aria-hidden="true">›</span>
             <span aria-current="page">{{ $nguoiDung->ho_va_ten }}</span>
         </nav>
+
+        @if (session('mat_khau_tam'))
+            <div class="alert alert-warning" role="alert" id="khungMatKhauTam">
+                <strong>Mật khẩu tạm của {{ $nguoiDung->ho_va_ten }}</strong>
+                <code class="dash-secret" id="giaTriMatKhauTam">{{ session('mat_khau_tam') }}</code>
+                <p class="mb-2">Mật khẩu này chỉ hiện một lần. Hãy gửi cho người dùng ngay; tải lại trang sẽ không xem lại được.</p>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="nutSaoChepMatKhau">Sao chép</button>
+                <span class="small ms-2" id="ketQuaSaoChep" role="status"></span>
+            </div>
+        @endif
 
         <x-dash.page-header :title="$nguoiDung->ho_va_ten" :text="$nguoiDung->dia_chi_email">
             <a href="{{ route('quan_tri.tong_quan', ['tab' => 'tai-khoan']) }}" class="btn btn-outline-secondary btn-sm">
@@ -101,6 +112,40 @@
                     </dl>
                     @if ($laChinhMinh)
                         <p class="dash-note">Đây là tài khoản của bạn.</p>
+                    @endif
+                </x-dash.panel>
+            </div>
+
+            {{-- Vai trò, trạng thái, mật khẩu: mỗi việc là một action riêng, có hộp xác nhận --}}
+            <div class="col-12">
+                <x-dash.panel title="Vai trò, trạng thái và mật khẩu" icon="fa-solid fa-user-lock" flush>
+                    <ul class="dash-actions">
+                        <li>
+                            <div>
+                                <strong>Vai trò</strong>
+                                <p class="dash-sub mb-0">Hiện là {{ $nguoiDung->tenVaiTro() }}.</p>
+                            </div>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modalDoiVaiTro" @disabled($laChinhMinh)>Đổi vai trò</button>
+                        </li>
+                        <li>
+                            <div>
+                                <strong>Trạng thái</strong>
+                                <p class="dash-sub mb-0">Hiện là {{ $nguoiDung->tenTrangThai() }}. Tài khoản bị khóa không đăng nhập được.</p>
+                            </div>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modalDoiTrangThai" @disabled($laChinhMinh)>Đổi trạng thái</button>
+                        </li>
+                        <li>
+                            <div>
+                                <strong>Mật khẩu</strong>
+                                <p class="dash-sub mb-0">Tạo mật khẩu tạm; mật khẩu cũ mất hiệu lực ngay.</p>
+                            </div>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modalDatLaiMatKhau" @disabled($khoaDatLaiMk)>Đặt lại mật khẩu</button>
+                        </li>
+                    </ul>
+                    @if ($laChinhMinh)
+                        <p class="dash-note px-4 pb-3 mb-0">Bạn không thể tự đổi vai trò, khóa hoặc đặt lại mật khẩu của chính mình.</p>
+                    @elseif ($nguoiDung->laQuanTri())
+                        <p class="dash-note px-4 pb-3 mb-0">Mật khẩu của quản trị viên khác chỉ chính họ đổi được.</p>
                     @endif
                 </x-dash.panel>
             </div>
@@ -187,4 +232,113 @@
         </div>
     </div>
 </div>
+
+{{-- Hộp thoại xác nhận --}}
+<div class="modal fade" id="modalDoiVaiTro" tabindex="-1" aria-labelledby="modalDoiVaiTroTieuDe" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="POST" action="{{ route('quan_tri.nguoi_dung.doi_vai_tro', $nguoiDung->id_nguoi_dung) }}">
+            @csrf
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalDoiVaiTroTieuDe">Đổi vai trò</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <p>Đổi vai trò của <strong>{{ $nguoiDung->ho_va_ten }}</strong> thay đổi ngay các trang người này được phép mở.</p>
+                <label for="vaiTroMoi" class="form-label">Vai trò mới</label>
+                <select id="vaiTroMoi" name="id_phan_quyen" class="form-select" required>
+                    @foreach (\App\Models\User::VAI_TRO as $ma => $ten)
+                        <option value="{{ $ma }}" @selected((int) $nguoiDung->id_phan_quyen === $ma)>{{ $ten }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-primary">Xác nhận đổi vai trò</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="modalDoiTrangThai" tabindex="-1" aria-labelledby="modalDoiTrangThaiTieuDe" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="POST" action="{{ route('quan_tri.nguoi_dung.doi_trang_thai', $nguoiDung->id_nguoi_dung) }}">
+            @csrf
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalDoiTrangThaiTieuDe">Đổi trạng thái tài khoản</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <label for="trangThaiMoi" class="form-label">Trạng thái mới</label>
+                <select id="trangThaiMoi" name="trang_thai_tai_khoan" class="form-select" required>
+                    @foreach (\App\Models\User::TRANG_THAI as $ma => $ten)
+                        <option value="{{ $ma }}" @selected(($nguoiDung->trang_thai_tai_khoan ?? 'kich_hoat') === $ma)>{{ $ten }}</option>
+                    @endforeach
+                </select>
+                <div class="mt-3" id="khungLyDo">
+                    <label for="lyDoKhoa" class="form-label">Lý do khóa <span class="text-danger" aria-hidden="true">*</span></label>
+                    <textarea id="lyDoKhoa" name="ly_do" rows="3" maxlength="500" class="form-control" placeholder="Ví dụ: vi phạm quy chế thi">{{ old('ly_do') }}</textarea>
+                    <div class="form-text">Bắt buộc khi chọn Tạm khóa hoặc Khóa. Người dùng sẽ bị đăng xuất ở lần thao tác kế tiếp.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-primary" id="nutXacNhanTrangThai">Xác nhận</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="modalDatLaiMatKhau" tabindex="-1" aria-labelledby="modalDatLaiMatKhauTieuDe" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="POST" action="{{ route('quan_tri.nguoi_dung.dat_lai_mat_khau', $nguoiDung->id_nguoi_dung) }}">
+            @csrf
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalDatLaiMatKhauTieuDe">Đặt lại mật khẩu</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">Hệ thống tạo mật khẩu tạm cho <strong>{{ $nguoiDung->ho_va_ten }}</strong> và chỉ hiện nó một lần trên màn hình. Mật khẩu hiện tại sẽ không dùng được nữa.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-primary">Tạo mật khẩu tạm</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+(function () {
+    var chon = document.getElementById('trangThaiMoi');
+    var khung = document.getElementById('khungLyDo');
+    var lyDo = document.getElementById('lyDoKhoa');
+    if (chon && khung && lyDo) {
+        var capNhat = function () {
+            var can = chon.value !== 'kich_hoat';
+            khung.hidden = !can;
+            lyDo.required = can;
+        };
+        chon.addEventListener('change', capNhat);
+        capNhat();
+    }
+    var nut = document.getElementById('nutSaoChepMatKhau');
+    if (nut) {
+        nut.addEventListener('click', function () {
+            var ketQua = document.getElementById('ketQuaSaoChep');
+            var text = document.getElementById('giaTriMatKhauTam').textContent.trim();
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(function () { ketQua.textContent = 'Đã sao chép.'; }, function () { ketQua.textContent = 'Không sao chép được, hãy bôi đen và sao chép thủ công.'; });
+            } else {
+                ketQua.textContent = 'Trình duyệt không hỗ trợ sao chép, hãy bôi đen và sao chép thủ công.';
+            }
+        });
+    }
+    // Nếu form có lỗi (ví dụ thiếu lý do) thì mở lại hộp thoại tương ứng
+    @if ($errors->has('ly_do') || $errors->has('trang_thai_tai_khoan'))
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDoiTrangThai')).show();
+    @endif
+})();
+</script>
+@endpush
 @endsection

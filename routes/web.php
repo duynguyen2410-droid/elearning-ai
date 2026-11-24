@@ -79,13 +79,17 @@ Route::middleware('auth')->group(function () {
         // Quản lý tài khoản
         Route::get('/tai-khoan', [QuanTriController::class, 'quanLyTaiKhoan'])->name('tai_khoan');
         Route::post('/tai-khoan/them', [QuanTriController::class, 'themTaiKhoan'])->name('tai_khoan.them');
-        Route::post('/tai-khoan/cap-nhat-quyen/{id}', [QuanTriController::class, 'capNhatQuyen'])->name('tai_khoan.cap_nhat_quyen');
-        Route::post('/tai-khoan/dat-lai-mat-khau/{id}', [QuanTriController::class, 'datLaiMatKhau'])->name('tai_khoan.dat_lai_mat_khau');
+        // Tên route cũ được giữ làm alias; hai action này đã tách riêng và an toàn hơn
+        Route::post('/tai-khoan/cap-nhat-quyen/{id}', [QuanTriNguoiDungController::class, 'doiVaiTro'])->name('tai_khoan.cap_nhat_quyen');
+        Route::post('/tai-khoan/dat-lai-mat-khau/{id}', [QuanTriNguoiDungController::class, 'datLaiMatKhau'])->name('tai_khoan.dat_lai_mat_khau');
         Route::delete('/tai-khoan/xoa/{id}', [QuanTriController::class, 'xoaTaiKhoan'])->name('tai_khoan.xoa');
 
         // Chi tiết và sửa thông tin cơ bản của người dùng
         Route::get('/nguoi-dung/{id}', [QuanTriNguoiDungController::class, 'chiTiet'])->whereNumber('id')->name('nguoi_dung.chi_tiet');
         Route::post('/nguoi-dung/{id}/cap-nhat', [QuanTriNguoiDungController::class, 'capNhat'])->whereNumber('id')->name('nguoi_dung.cap_nhat');
+        Route::post('/nguoi-dung/{id}/doi-vai-tro', [QuanTriNguoiDungController::class, 'doiVaiTro'])->whereNumber('id')->name('nguoi_dung.doi_vai_tro');
+        Route::post('/nguoi-dung/{id}/doi-trang-thai', [QuanTriNguoiDungController::class, 'doiTrangThai'])->whereNumber('id')->name('nguoi_dung.doi_trang_thai');
+        Route::post('/nguoi-dung/{id}/dat-lai-mat-khau', [QuanTriNguoiDungController::class, 'datLaiMatKhau'])->whereNumber('id')->name('nguoi_dung.dat_lai_mat_khau');
 
         // Quản lý & Kiểm duyệt Khóa học, Danh mục
         Route::get('/khoa-hoc', [QuanTriController::class, 'quanLyKhoaHoc'])->name('khoa_hoc');

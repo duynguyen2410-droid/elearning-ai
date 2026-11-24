@@ -209,8 +209,8 @@ class QuanTriNguoiDungTest extends TestCase
 
     public function test_trang_chi_tiet_chi_danh_cho_admin(): void
     {
-        $this->dangNhap('gv')->get('/quan-tri/nguoi-dung/' . $this->ids['hv'])->assertRedirect();
-        $this->dangNhap('hv')->post('/quan-tri/nguoi-dung/' . $this->ids['hv'] . '/cap-nhat', ['ho_va_ten' => 'x', 'dia_chi_email' => 'x@x.test'])->assertRedirect();
+        $this->dangNhap('gv')->get('/quan-tri/nguoi-dung/' . $this->ids['hv'])->assertForbidden();
+        $this->dangNhap('hv')->post('/quan-tri/nguoi-dung/' . $this->ids['hv'] . '/cap-nhat', ['ho_va_ten' => 'x', 'dia_chi_email' => 'x@x.test'])->assertForbidden();
         $this->assertNotSame('x', DB::table('tai_khoan_nguoi_dung')->where('id_nguoi_dung', $this->ids['hv'])->value('ho_va_ten'));
     }
 }
